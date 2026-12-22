@@ -268,14 +268,10 @@ class GatewayConnectionService {
       mode: data.mode,
       label: data.label ?? null,
       credentials_encrypted: credentialsEncrypted,
-      platform_commission_pct:
-        data.platform_commission_pct != null
-          ? String(data.platform_commission_pct)
-          : null,
-      platform_commission_flat:
-        data.platform_commission_flat != null
-          ? String(data.platform_commission_flat)
-          : null,
+      // Platform commission is the operator's to set, never the tenant's (F-14).
+      // Any commission fields in the tenant's request body are ignored.
+      platform_commission_pct: null,
+      platform_commission_flat: null,
       is_active: isActive,
       is_verified: isVerified,
       connected_at: isActive ? now : null,
@@ -312,14 +308,7 @@ class GatewayConnectionService {
 
     if (data.mode !== undefined) updates.mode = data.mode;
     if (data.label !== undefined) updates.label = data.label;
-    if (data.platform_commission_pct !== undefined) {
-      updates.platform_commission_pct =
-        data.platform_commission_pct != null ? String(data.platform_commission_pct) : null;
-    }
-    if (data.platform_commission_flat !== undefined) {
-      updates.platform_commission_flat =
-        data.platform_commission_flat != null ? String(data.platform_commission_flat) : null;
-    }
+    // platform_commission_* is deliberately not updatable here: it is operator-only (F-14).
     // #1: Server-side guard, prevent deactivating the active gateway directly
     if (data.is_active === false && existing.is_active) {
       throw new BadRequestError(

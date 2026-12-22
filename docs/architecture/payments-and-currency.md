@@ -307,6 +307,6 @@ The operator can also assign plans by hand in the console without any payment.
 - **Platform billing** events that fail are marked `FAILED` and never retried (a retry hits
   the unique `event_id`); the poll reconciliation is the safety net. `trial_days` on
   `create-checkout` is taken from the request without an upper bound.
-- Tenants can set `platform_commission_pct` and `platform_commission_flat` when they create or
-  update a gateway connection. Checkout sets the platform fee to zero today, so the values have no
-  effect, but they should be operator-only.
+- `platform_commission_pct` and `platform_commission_flat` are read-only for tenants: admin-api
+  ignores them on create and update. No operator screen or console-api route sets them yet, and
+  checkout sets the platform fee to zero today, so the values have no effect.

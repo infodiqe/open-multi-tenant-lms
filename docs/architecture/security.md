@@ -245,7 +245,6 @@ Grouped by area. Each is a real behaviour of the current code.
   lookups (the storefront's tenant metadata and layout).
 - EVS videos are not tenant-scoped: one platform key, and the list and lookup endpoints do
   not filter by tenant ([video.md](video.md#7-gaps)).
-- Tenants can write `platform_commission_*` when they create or update a gateway connection.
 - `GET /api/v1/tenant/subscriptions/current`, `/renewal` and `/current/invoice-url` need only
   authentication, by design (every staff screen shows the subscription banner), so any staff
   member can read the platform subscription and its invoice link.
