@@ -21,6 +21,8 @@ tests; updates [findings.md](findings.md) and, if the gap is listed there,
 | P0-03 | F-14 | Strip `platform_commission_*` from tenant gateway connection input | Test: tenant update leaves commission unchanged |
 | P0-04 | F-20 | Enable `security.yml` and `docker.yml` from [workflows-full](../../.github/workflows-full); make them required | Both run green on `main` |
 | P0-05 | F-07 | Require `webhook_secret` on gateway connection save; remove the `key_secret` fallback in [webhook.service.ts](../../apps/learner-api/src/services/webhook.service.ts); dedupe on the gateway event id | Tests: save without secret fails; replayed event ignored |
+| P0-06 | F-31 | Upgrade web, admin and console to Next.js 15.5.28 or later (React 19 for App Router). Until then, disable the image optimiser or block `/_next/image` at the edge | `pnpm audit --prod` lists no `next` advisories; builds and smoke test pass |
+| P0-07 | F-32 | Upgrade or replace vulnerable production dependencies, request-path ones first; then make the audit job blocking | `pnpm audit --prod --audit-level=high` passes in CI |
 
 ## Track A: auth and tenancy (2 engineers)
 

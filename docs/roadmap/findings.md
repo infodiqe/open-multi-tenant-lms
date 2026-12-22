@@ -47,6 +47,8 @@ needs that do not exist yet) are **G-xx**, listed in
 | F-28 | Low | Auth | Bootstrap operator password is never forced to change | 1 | Open |
 | F-29 | Low | UI | `hover:bg-accent` unreadable under vivid tenant colours | 1 | Open |
 | F-30 | Low | Code health | Files over 3,000 lines; helpers duplicated across APIs | Ongoing | Open |
+| F-31 | Critical | Web | Next.js 14 is past end of life: 14.2.35 still has critical advisories, including unauthenticated RCE in image optimisation | 0 | Open |
+| F-32 | High | Dependencies | Critical and high advisories in production dependencies (jsPDF, xmldom, xlsx, sharp and others) | 0–1 | Open |
 
 ## Critical
 
@@ -66,6 +68,40 @@ needs that do not exist yet) are **G-xx**, listed in
 - **Verify:** `pnpm why next` shows one version. A request with
   `x-middleware-subrequest: middleware` still runs middleware. `pnpm build` and the
   storefront smoke test pass.
+
+### F-31 Next.js 14 is past end of life
+
+Found 22 December 2026 by `pnpm audit --prod` while enabling the security workflow (P0-04).
+
+- **Where:** every Next.js app. Upgrading to 14.2.35 (P0-01) closes CVE-2025-29927 but not
+  later advisories, which are fixed only in the 15.x line.
+- **What the audit lists for 14.2.35:** three critical advisories (unauthenticated remote code
+  execution in the Image Optimization API, fixed in 15.5.24 and 15.5.28; remote code
+  execution on Windows-hosted servers) and ten high (server-side request forgery in rewrites
+  and Server Actions, a middleware bypass in Pages Router apps, several denial-of-service
+  issues).
+- **Interim mitigation:** before any public deployment, turn off the image optimiser
+  (`images.unoptimized: true`) or block `/_next/image` at the edge, and host on Linux.
+- **Fix:** upgrade web, admin and console to Next.js 15.5.28 or later. App Router on Next 15
+  needs React 19, so this is a migration ticket (estimate 1–2 weeks), not a version bump.
+- **Verify:** `pnpm audit --prod` lists no `next` advisories; builds and the storefront smoke
+  test pass.
+
+### F-32 Dependency advisories
+
+Found by the same audit: 6 critical and 47 high advisories in production dependencies after
+P0-01.
+
+- **jsPDF** (critical and high; fix ≥ 4.2.1) and **xlsx** (high; no fixed version on npm,
+  replace or install SheetJS from its own CDN build).
+- **@xmldom/xmldom** (13 high; fix ≥ 0.8.15), **sharp** (fix ≥ 0.35.5), **dompurify**
+  (fix ≥ 3.5.0), **unzipper** (zip slip; fix ≥ 0.12.5), **papaparse**, **parse5**, **zod**,
+  **minimatch**, **glob**, **cross-spawn**, **ip** (no fix; replace).
+- **Fix:** upgrade or replace each, starting with the ones reachable from request handling
+  (jsPDF, xlsx, unzipper, dompurify, sharp). Then make the `audit` job in
+  [security.yml](../../.github/workflows/security.yml) blocking by removing
+  `continue-on-error`.
+- **Verify:** `pnpm audit --prod --audit-level=high` passes.
 
 ## High
 
