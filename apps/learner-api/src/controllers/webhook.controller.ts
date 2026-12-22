@@ -10,7 +10,8 @@ export async function razorpayWebhook(req: Request, res: Response): Promise<void
     `[webhook:ctrl] Incoming POST /webhooks/razorpay, body_len=${rawBody.length} has_signature=${!!signature} ip=${req.ip}`
   );
 
-  const result = await webhookService.handleRazorpayWebhook(rawBody, signature);
+  const eventId = webhookService.getRazorpayEventId(req);
+  const result = await webhookService.handleRazorpayWebhook(rawBody, signature, eventId);
 
   if (result.duplicate) {
     logger.info("[webhook:ctrl] Response: 200 (duplicate)");

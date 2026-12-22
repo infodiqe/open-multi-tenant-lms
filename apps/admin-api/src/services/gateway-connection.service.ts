@@ -112,6 +112,19 @@ function toResponse(
 /** Tenant checkout gateways this platform supports. */
 const SUPPORTED_GATEWAYS = new Set(["RAZORPAY", "STRIPE"]);
 
+/**
+ * Self-managed Razorpay and Stripe connections must carry a dedicated webhook
+ * secret. Without it a payment notification cannot be verified, and Razorpay
+ * verification used to fall back to the API key_secret (finding F-07).
+ */
+function requireWebhookSecret(credentials: Record<string, string> | null | undefined): void {
+  if (!credentials?.webhook_secret?.trim()) {
+    throw new BadRequestError(
+      "A webhook secret is required. Create a webhook in your gateway dashboard and paste its secret."
+    );
+  }
+}
+
 class GatewayConnectionService {
   /**
    * Verify Razorpay credentials with a lightweight authenticated call.
@@ -245,6 +258,7 @@ class GatewayConnectionService {
     if (data.mode === "SELF_MANAGED") {
       const schema = parseCredentialSchema(provider.credential_schema);
       validateCredentialsAgainstSchema(schema, data.credentials ?? null);
+      requireWebhookSecret(data.credentials);
     }
 
     const now = new Date();
@@ -353,6 +367,7 @@ class GatewayConnectionService {
     // Handle credentials, verify OUTSIDE the transaction (external HTTP call)
     if (data.credentials !== undefined) {
       if (existing.mode === "SELF_MANAGED" && data.credentials) {
+        requireWebhookSecret(data.credentials);
         const provider = await billingProvidersRepo.findProviderById(existing.provider_id);
         const providerName = (provider?.name ?? "").toUpperCase();
         const creds = data.credentials as Record<string, string | undefined>;
