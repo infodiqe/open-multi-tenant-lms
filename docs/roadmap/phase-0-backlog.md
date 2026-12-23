@@ -23,6 +23,7 @@ tests; updates [findings.md](findings.md) and, if the gap is listed there,
 | P0-05 | F-07 | Require `webhook_secret` on gateway connection save; remove the `key_secret` fallback in [webhook.service.ts](../../apps/learner-api/src/services/webhook.service.ts); dedupe on the gateway event id | Tests: save without secret fails; replayed event ignored |
 | P0-06 | F-31 | Upgrade web, admin and console to Next.js 15.5.28 or later (React 19 for App Router). Until then, disable the image optimiser or block `/_next/image` at the edge | `pnpm audit --prod` lists no `next` advisories; builds and smoke test pass |
 | P0-07 | F-32 | Upgrade or replace vulnerable production dependencies, request-path ones first; then make the audit job blocking | `pnpm audit --prod --audit-level=high` passes in CI |
+| P0-08 | F-33 | Move web and admin `middleware.ts` into `src/` so they are compiled; test every redirect and tenant-host path | Build lists `ƒ Middleware`; admin `/dashboard` without a cookie redirects to `/login` |
 
 ## Track A: auth and tenancy (2 engineers)
 

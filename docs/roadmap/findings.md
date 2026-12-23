@@ -17,26 +17,26 @@ needs that do not exist yet) are **G-xx**, listed in
 
 | ID | Severity | Area | Finding | Phase | Status |
 | --- | --- | --- | --- | --- | --- |
-| F-01 | Critical | Web | Next.js 14.1.0 has a middleware-bypass vulnerability | 0 | Open |
+| F-01 | Critical | Web | Next.js 14.1.0 has a middleware-bypass vulnerability | 0 | Partly fixed: `fix/p0-01-nextjs-upgrade` (see F-31) |
 | F-02 | High | Auth | Session tokens in `localStorage` in all three apps | 0 | Open |
 | F-03 | High | Auth | One-time codes from `Math.random()`, stored in plain text | 0 | Open |
 | F-04 | High | Tenancy | learner-api trusts the client's `X-Tenant-Host`; unbounded tenant cache | 0 | Open |
 | F-05 | High | Video | EVS videos are not tenant-scoped: any tenant can list and attach any video | 0 | Open |
 | F-06 | High | Payments | Refunds are not handled; learners keep access | 0 | Open |
-| F-07 | High | Payments | Razorpay webhooks fall back to `key_secret` | 0 | Open |
+| F-07 | High | Payments | Razorpay webhooks fall back to `key_secret` | 0 | Fixed in `fix/p0-05-mandatory-webhook-secret`, not merged |
 | F-08 | High | Reliability | No transactional outbox; side effects lost on crash | 0 | Open |
 | F-09 | High | Tenancy | Several admin routes skip `requireActiveTenant` | 0 | Open |
 | F-10 | High | Auth | Sign-out does not revoke tokens; no second factor | 0 | Open |
 | F-11 | High | Web | Storefront server rendering trusts client host headers | 0 | Open |
 | F-12 | High | Payments | GST invoicing is not per tenant; IGST constant; no credit notes | 1 | Open |
 | F-13 | High | Keys | One `CREDENTIALS_ENCRYPTION_KEY` for all tenants, no rotation | 1 | Open |
-| F-14 | High | Payments | Tenants can write `platform_commission_*` | 0 | Open |
+| F-14 | High | Payments | Tenants can write `platform_commission_*` | 0 | Fixed in `fix/p0-03-tenant-commission-fields`, not merged |
 | F-15 | High | Operations | No error tracking or tracing | 0 | Open |
-| F-16 | Medium | Keys | `INTERNAL_API_KEY` compared with `!==` | 0 | Open |
+| F-16 | Medium | Keys | `INTERNAL_API_KEY` compared with `!==` | 0 | Fixed in `fix/p0-02-internal-key-constant-time`, not merged |
 | F-17 | Medium | Web | Tenant HTML rendered without sanitising | 0 | Open |
 | F-18 | Medium | Auth | Sign-in rate limiters count in process memory | 0 | Open |
 | F-19 | Medium | Operations | `/health` does not check the database or Redis | 0 | Open |
-| F-20 | Medium | CI | Security, image and end-to-end workflows are parked | 0 | Open |
+| F-20 | Medium | CI | Security, image and end-to-end workflows are parked | 0 | Partly fixed: `ci/p0-04-security-and-image-workflows` (security and image workflows; end-to-end still parked) |
 | F-21 | Medium | Payments | Stripe orders stuck in `PAYMENT_PENDING` are never reconciled | 1 | Open |
 | F-22 | Medium | Tenancy | No row-level security; isolation is application code only | 1–2 | Open |
 | F-23 | Medium | Testing | Thin coverage: 35 test files, one frontend test | 0–1 | Open |
@@ -48,6 +48,7 @@ needs that do not exist yet) are **G-xx**, listed in
 | F-29 | Low | UI | `hover:bg-accent` unreadable under vivid tenant colours | 1 | Open |
 | F-30 | Low | Code health | Files over 3,000 lines; helpers duplicated across APIs | Ongoing | Open |
 | F-31 | Critical | Web | Next.js 14 is past end of life: 14.2.35 still has critical advisories, including unauthenticated RCE in image optimisation | 0 | Open |
+| F-33 | High | Web | `middleware.ts` in web and admin is never compiled, so neither middleware runs | 0 | Open |
 | F-32 | High | Dependencies | Critical and high advisories in production dependencies (jsPDF, xmldom, xlsx, sharp and others) | 0–1 | Open |
 
 ## Critical
@@ -102,6 +103,25 @@ P0-01.
   [security.yml](../../.github/workflows/security.yml) blocking by removing
   `continue-on-error`.
 - **Verify:** `pnpm audit --prod --audit-level=high` passes.
+
+### F-33 Middleware in web and admin never runs
+
+Found 23 December 2026 while running the stack locally.
+
+- **Where:** [apps/web/middleware.ts](../../apps/web/middleware.ts) and
+  [apps/admin/middleware.ts](../../apps/admin/middleware.ts). Both apps keep their routes in
+  `src/app`, and Next.js only picks up middleware next to the `app` folder, so it must be
+  `src/middleware.ts`. The built `middleware-manifest.json` of both apps is empty.
+- **Effect seen locally:** admin `/dashboard` renders without a session cookie instead of
+  redirecting to `/login` (the client-side check and the APIs still require a token, so no
+  data is exposed), and `/signup` returns 404 instead of redirecting to `/start`. On the
+  storefront the `x-tenant-host` header is never set, so server rendering falls back to the
+  `Host` header (see F-11).
+- **Fix:** move both files to `src/middleware.ts`, then test every redirect and the tenant
+  host handling, because this turns on code that has never run in a build. Do it with or
+  after P0-06 (Next.js 15).
+- **Verify:** the build output lists `ƒ Middleware`; admin `/dashboard` without a cookie
+  redirects to `/login`; `/signup` redirects to `/start`.
 
 ## High
 
