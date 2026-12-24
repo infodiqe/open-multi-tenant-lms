@@ -1,13 +1,15 @@
 import type { gateway_connection_status, gateway_mode } from "../db/enums";
 
+/**
+ * Tenant request bodies. platform_commission_* is not accepted from tenants; it is
+ * set by the operator only (finding F-14) and returned read-only in the response.
+ */
 export interface CreateGatewayConnectionRequest {
   provider_id: string;
   mode: gateway_mode;
   label?: string | null;
   /** For SELF_MANAGED: { key_id, key_secret, webhook_secret } (Razorpay) or equivalent */
   credentials?: Record<string, string> | null;
-  platform_commission_pct?: number | null;
-  platform_commission_flat?: number | null;
   is_active?: boolean;
 }
 
@@ -15,8 +17,6 @@ export interface UpdateGatewayConnectionRequest {
   mode?: gateway_mode;
   label?: string | null;
   credentials?: Record<string, string> | null;
-  platform_commission_pct?: number | null;
-  platform_commission_flat?: number | null;
   is_active?: boolean;
 }
 
