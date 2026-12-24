@@ -46,6 +46,10 @@ const nextConfig = {
   outputFileTracingRoot: path.join(__dirname, "../.."),
   transpilePackages: ["@open-mtlms/shared", "@open-mtlms/ui-config", "@open-mtlms/core", "@open-mtlms/lms-templates"],
   webpack: (config, { isServer, webpack }) => {
+    // unzipper (via exceljs) has an optional S3 reader that imports
+    // @aws-sdk/client-s3. exceljs never uses it and the admin app does not
+    // install it, so a clean (Docker) install failed to compile. Stub it out.
+    config.resolve.alias = { ...config.resolve.alias, "@aws-sdk/client-s3": false };
     // Polyfill Promise.withResolvers for Node.js < 22.
     // pdfjs-dist (via react-pdf) uses it at module level; injecting into every
     // server chunk ensures it exists before any module evaluation.
