@@ -29,6 +29,12 @@ export interface GatewayConnectionResponse {
   label: string | null;
   /** Never include raw credentials; at most "configured": true */
   credentials_configured: boolean;
+  /**
+   * False for a self-managed connection whose sealed credentials hold no
+   * webhook_secret. Such a connection cannot take payments (F-07); the admin
+   * UI should ask the tenant to re-enter their credentials.
+   */
+  webhook_secret_configured: boolean;
   platform_commission_pct: number | null;
   platform_commission_flat: number | null;
   is_active: boolean;

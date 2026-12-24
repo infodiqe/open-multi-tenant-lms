@@ -6,7 +6,7 @@ import { db } from "../db/connection";
 import { gateway_connection_status } from "../db/enums";
 import * as billingProvidersRepo from "../repositories/billing-providers.repository";
 import tenantGatewayConnectionsRepository from "../repositories/tenant-gateway-connections.repository";
-import { encryptCredentials } from "../utils/credential-encryption";
+import { encryptCredentials, hasWebhookSecret } from "../utils/credential-encryption";
 import { BadRequestError } from "../errors/bad-request.error";
 import { NotFoundError } from "../errors/not-found.error";
 
@@ -94,6 +94,7 @@ function toResponse(
     mode: row.mode,
     label: row.label,
     credentials_configured: credentialsConfigured,
+    webhook_secret_configured: hasWebhookSecret(row.credentials_encrypted),
     platform_commission_pct: row.platform_commission_pct
       ? Number(row.platform_commission_pct)
       : null,

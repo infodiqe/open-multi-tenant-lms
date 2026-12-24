@@ -103,3 +103,13 @@ describe("self-managed connections require a webhook secret", () => {
     expect(writes).toHaveLength(1);
   });
 });
+
+describe("hasWebhookSecret", () => {
+  it("is false for empty or unreadable credentials and never throws", async () => {
+    const { hasWebhookSecret } = await import("../../src/utils/credential-encryption");
+    expect(hasWebhookSecret(null)).toBe(false);
+    expect(hasWebhookSecret({})).toBe(false);
+    expect(hasWebhookSecret({ cipher: "garbage" })).toBe(false);
+    expect(hasWebhookSecret("not-sealed")).toBe(false);
+  });
+});

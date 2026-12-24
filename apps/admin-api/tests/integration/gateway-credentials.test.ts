@@ -35,6 +35,7 @@ describe.each<Gateway>(["STRIPE", "RAZORPAY"])("sealed %s credentials", (gateway
     const credentials = { ...gatewayCredentials(gateway), webhook_secret: `whsec_unique_${Date.now()}` } as Record<string, string>;
     const { connection, response } = await connectGateway(stack, tenant, gateway, credentials as never);
     expect(connection.credentials_configured).toBe(true);
+    expect(connection.webhook_secret_configured).toBe(true);
     expect(connection.is_verified).toBe(true);
 
     const row = await stack.db
