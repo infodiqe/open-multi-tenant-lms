@@ -31,8 +31,9 @@ describe("tenant_videos backfill", () => {
     const onlyB = `evs_b_${short()}`;
     const yt = `yt_${short()}`;
 
-    const courseA = await seedCourse(stack.db, a.id, { videos: [{ provider: "EVS", key: shared }] });
+    const courseA = await seedCourse(stack.db, a.id, { ownVideos: false, videos: [{ provider: "EVS", key: shared }] });
     await seedCourse(stack.db, b.id, {
+      ownVideos: false,
       videos: [
         { provider: "EVS", key: shared },
         { provider: "EVS", key: onlyB },
@@ -46,15 +47,16 @@ describe("tenant_videos backfill", () => {
       .where("id", "=", courseA.lectureIds[0])
       .execute();
 
-    // The suite database may already hold rows from an earlier run of this test.
-    await stack.db.deleteFrom("tenant_videos").where("source", "=", "BACKFILL").execute();
-    await sql.raw(backfill).execute(stack.db);
-
-    const rows = await stack.db
-      .selectFrom("tenant_videos")
-      .select(["evs_video_id", "tenant_id", "source"])
-      .where("evs_video_id", "in", [shared, onlyB, yt])
-      .execute();
+    // Run the backfill into an empty copy of the table, so rows other tests of the
+    // suite registered in the real one cannot collide with it.
+    await sql`DROP TABLE IF EXISTS tenant_videos_scratch`.execute(stack.db);
+    await sql`CREATE TABLE tenant_videos_scratch (LIKE tenant_videos INCLUDING ALL)`.execute(stack.db);
+    await sql.raw(backfill.replaceAll('"tenant_videos"', '"tenant_videos_scratch"')).execute(stack.db);
+    const rows = (
+      await sql<{ evs_video_id: string; tenant_id: string; source: string }>`
+        SELECT evs_video_id, tenant_id, source FROM tenant_videos_scratch WHERE evs_video_id IN (${sql.join([shared, onlyB, yt])})`.execute(stack.db)
+    ).rows;
+    await sql`DROP TABLE tenant_videos_scratch`.execute(stack.db);
     const owner = Object.fromEntries(rows.map((r) => [r.evs_video_id, r]));
 
     expect(owner[shared].tenant_id).toBe(a.id);

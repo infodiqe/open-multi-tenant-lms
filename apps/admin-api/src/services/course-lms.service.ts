@@ -22,6 +22,7 @@ import {
   normalizeOptionalVideoSource,
   normalizeVideoSource,
   type VideoProvider,
+  assertTenantMayUseSource,
 } from "./video-source.service";
 import logger from "../utils/logger";
 
@@ -30,12 +31,21 @@ import logger from "../utils/logger";
  * normalized (EVS id, https HLS/MP4 URL, canonical YouTube URL). Clearing the
  * key clears the provider too.
  */
-function applyVideoSource<
+async function applyVideoSource<
   T extends { video_key?: string | null; video_provider?: VideoProvider | null },
->(data: T): T {
+>(
+  tenantId: string,
+  data: T,
+  current?: { video_key?: string | null; video_provider?: VideoProvider | null } | null
+): Promise<T> {
   const source = normalizeOptionalVideoSource(data.video_provider, data.video_key);
   if (source === undefined) return data;
   if (source === null) return { ...data, video_key: null, video_provider: null };
+  // An EVS video must belong to this tenant (ADR 0008). Re-saving the video a
+  // lecture already holds is not a new attach, so it is not checked again.
+  const unchanged =
+    current?.video_provider === source.provider && current?.video_key === source.videoKey;
+  if (!unchanged) await assertTenantMayUseSource(tenantId, source);
   return { ...data, video_key: source.videoKey, video_provider: source.provider };
 }
 
@@ -622,7 +632,7 @@ class CourseLmsService {
     if (lesson.type !== "LECTURE") {
       throw new BadRequestError("Lesson is not a lecture");
     }
-    data = applyVideoSource(data);
+    data = await applyVideoSource(tenantId, data);
     const lecture = await courseLmsRepo.createLecture({
       tenant_id: tenantId,
       course_id: courseId,
@@ -660,7 +670,7 @@ class CourseLmsService {
     const updated = await courseLmsRepo.updateLecture(
       lecture.id,
       tenantId,
-      applyVideoSource(data)
+      await applyVideoSource(tenantId, data, lecture)
     );
     return updated ? resolveLectureToResponse(updated) : null;
   }
@@ -1394,7 +1404,7 @@ class CourseLmsService {
     // Validate every lecture's video source before anything is written.
     for (const sec of sections) {
       for (const les of sec.lessons ?? []) {
-        if (les.lecture) Object.assign(les.lecture, applyVideoSource(les.lecture));
+        if (les.lecture) Object.assign(les.lecture, await applyVideoSource(tenantId, les.lecture));
       }
     }
 

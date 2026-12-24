@@ -1,6 +1,7 @@
 /**
  * EVS (the video system): playback sessions, and the HLS sample they point at.
  *
+ *   GET  /v1/videos/:id                      -> { id, title, status: "ready", durationSeconds, posterUrl }
  *   POST /v1/videos/:id/playback-sessions   { viewerId, ttlSeconds } -> { manifestUrl, token, expiresAt }
  *   GET  /evs/hls/sample/<file>             the bundled 6-second fMP4 HLS sample (CORS open)
  *
@@ -24,6 +25,14 @@ const TYPES: Record<string, string> = {
 };
 
 export const evsRoutes = {
+  video(req: Req, res: ServerResponse, p: Record<string, string>): void {
+    if (config.evsApiKey) {
+      const c = credentials(req.headers);
+      if (c.scheme !== "bearer" || c.user !== config.evsApiKey) return json(res, 401, { error: "unauthorized" });
+    }
+    json(res, 200, { id: p.id, title: `Video ${p.id}`, status: "ready", durationSeconds: 6, posterUrl: null });
+  },
+
   playbackSession(req: Req, res: ServerResponse, p: Record<string, string>): void {
     if (config.evsApiKey) {
       const c = credentials(req.headers);

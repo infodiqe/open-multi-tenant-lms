@@ -4,8 +4,9 @@ import { ForbiddenError } from "../errors/forbidden.error";
 import {
   createPreviewPlayback,
   evsConfigured,
+  assertTenantMayUseSource,
   getEvsVideo,
-  listEvsVideos,
+  listTenantVideos,
   normalizeVideoSource,
   VIDEO_PROVIDERS,
 } from "../services/video-source.service";
@@ -43,8 +44,9 @@ export const getProviders = async (_req: Request, res: Response) => {
  * Returns the stored form of the source, plus EVS metadata when available.
  */
 export const resolveVideoSource = async (req: Request, res: Response) => {
-  getTenantId(req);
+  const tenantId = getTenantId(req);
   const source = normalizeVideoSource(req.body?.provider, req.body?.videoKey);
+  await assertTenantMayUseSource(tenantId, source);
   const evs = source.provider === "EVS" ? await getEvsVideo(source.videoKey) : null;
   sendSuccessResponse({
     res,
@@ -62,14 +64,14 @@ export const resolveVideoSource = async (req: Request, res: Response) => {
 
 /**
  * GET /tenant/media/evs/videos?q=&page=&limit=
- * EVS video picker. Empty list with configured=false when EVS is not set up.
+ * Video picker: the caller's own videos (ADR 0008), not the EVS library.
  */
 export const listVideos = async (req: Request, res: Response) => {
-  getTenantId(req);
+  const tenantId = getTenantId(req);
   const page = Math.max(1, parseInt(String(req.query.page ?? "1"), 10) || 1);
   const limit = Math.max(1, parseInt(String(req.query.limit ?? "20"), 10) || 20);
   const q = typeof req.query.q === "string" ? req.query.q : undefined;
-  const result = await listEvsVideos({ q, page, limit });
+  const result = await listTenantVideos(tenantId, { q, page, limit });
   sendSuccessResponse({
     res,
     data: result,

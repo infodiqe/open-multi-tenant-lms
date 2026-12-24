@@ -4,6 +4,7 @@ import { UpstreamError } from "../errors/upstream.error";
 import { NotFoundError } from "../errors/not-found.error";
 import { video_provider } from "../db/enums";
 import logger from "../utils/logger";
+import { db } from "../db/connection";
 
 /**
  * Lecture video sources. The platform never uploads or transcodes video: a
@@ -111,6 +112,76 @@ export function normalizeOptionalVideoSource(
   return normalizeVideoSource(provider, rawKey);
 }
 
+// ─── Ownership (ADR 0008) ───────────────────────────────────────────────────
+
+/**
+ * An EVS video may only be used by the tenant that owns it. A video that does not
+ * exist and one that belongs to someone else answer the same way, so ids cannot be
+ * probed across tenants.
+ */
+export async function assertTenantOwnsEvsVideo(tenantId: string, videoId: string): Promise<void> {
+  const row = await db
+    .selectFrom("tenant_videos")
+    .select("id")
+    .where("evs_video_id", "=", videoId)
+    .where("tenant_id", "=", tenantId)
+    .executeTakeFirst();
+  if (!row) throw new NotFoundError("No video with this id exists in your library");
+}
+
+/** Checks a normalized source: only EVS sources are owned resources. */
+export async function assertTenantMayUseSource(
+  tenantId: string,
+  source: VideoSource | null | undefined
+): Promise<void> {
+  if (source?.provider === "EVS") await assertTenantOwnsEvsVideo(tenantId, source.videoKey);
+}
+
+export interface TenantVideo {
+  id: string;
+  title: string | null;
+  status: string;
+  durationSeconds: number | null;
+  posterUrl: string | null;
+}
+
+/** The admin picker: the caller's own videos only, never the EVS library. */
+export async function listTenantVideos(
+  tenantId: string,
+  q: { q?: string; page?: number; limit?: number }
+): Promise<{ items: TenantVideo[]; page: number; total: number; configured: boolean }> {
+  const page = Math.max(1, q.page ?? 1);
+  const limit = Math.min(50, Math.max(1, q.limit ?? 20));
+  const term = q.q?.trim();
+  let base = db.selectFrom("tenant_videos").where("tenant_id", "=", tenantId);
+  if (term) {
+    const like = `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    base = base.where((eb) => eb.or([eb("title", "ilike", like), eb("evs_video_id", "ilike", like)]));
+  }
+  const [rows, count] = await Promise.all([
+    base
+      .select(["evs_video_id", "title", "status"])
+      .orderBy("created_at", "desc")
+      .orderBy("id")
+      .limit(limit)
+      .offset((page - 1) * limit)
+      .execute(),
+    base.select((eb) => eb.fn.countAll<string>().as("n")).executeTakeFirstOrThrow(),
+  ]);
+  return {
+    items: rows.map((r) => ({
+      id: r.evs_video_id,
+      title: r.title,
+      status: r.status.toLowerCase(),
+      durationSeconds: null,
+      posterUrl: null,
+    })),
+    page,
+    total: Number(count.n),
+    configured: evsConfigured(),
+  };
+}
+
 // ─── EVS API ─────────────────────────────────────────────────────────────────
 
 export function evsConfigured(): boolean {
@@ -160,37 +231,6 @@ export async function getEvsVideo(videoId: string): Promise<EvsVideo | null> {
   };
 }
 
-/** Lists videos in EVS for the admin picker. Empty when EVS is not configured. */
-export async function listEvsVideos(q: {
-  q?: string;
-  page?: number;
-  limit?: number;
-}): Promise<{ items: EvsVideo[]; page: number; total: number; configured: boolean }> {
-  if (!evsConfigured()) return { items: [], page: 1, total: 0, configured: false };
-  const params = new URLSearchParams();
-  if (q.q) params.set("q", q.q);
-  params.set("page", String(q.page ?? 1));
-  params.set("limit", String(Math.min(50, q.limit ?? 20)));
-  const res = await evsCall(`/v1/videos?${params.toString()}`);
-  if (!res.ok) throw new UpstreamError("The video service did not answer", 502);
-  const body = (await res.json()) as {
-    data?: Array<Record<string, unknown>>;
-    pagination?: { page?: number; total?: number };
-  };
-  return {
-    items: (body.data ?? []).map((v) => ({
-      id: String(v.id),
-      title: typeof v.title === "string" ? v.title : null,
-      status: typeof v.status === "string" ? v.status : "unknown",
-      durationSeconds: typeof v.durationSeconds === "number" ? v.durationSeconds : null,
-      posterUrl: typeof v.posterUrl === "string" ? v.posterUrl : null,
-    })),
-    page: body.pagination?.page ?? 1,
-    total: body.pagination?.total ?? 0,
-    configured: true,
-  };
-}
-
 export type PlaybackResult =
   | { provider: "EVS"; manifestUrl: string; token: string; expiresAt: string }
   | { provider: "HLS" | "MP4" | "YOUTUBE"; url: string };
@@ -207,6 +247,7 @@ export async function createPreviewPlayback(
   if (source.provider !== "EVS") {
     return { provider: source.provider, url: source.videoKey };
   }
+  await assertTenantOwnsEvsVideo(tenantId, source.videoKey);
   if (!evsConfigured()) {
     throw new UpstreamError("Video playback is not configured (set EVS_API_URL and EVS_API_KEY)", 503);
   }

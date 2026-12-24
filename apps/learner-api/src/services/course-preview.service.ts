@@ -164,6 +164,7 @@ class CoursePreviewService {
     // Previews are public, so there is no member to bind to. The session is
     // short lived and only ever covers a video already published for free.
     const playback = await playbackForVideo(
+      tenantId,
       videoKey,
       provider,
       `${tenantId}:${viewerId}`,

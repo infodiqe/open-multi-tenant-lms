@@ -21,7 +21,7 @@ needs that do not exist yet) are **G-xx**, listed in
 | F-02 | High | Auth | Session tokens in `localStorage` in all three apps | 0 | Open |
 | F-03 | High | Auth | One-time codes from `Math.random()`, stored in plain text | 0 | Fixed in `fix/a-01-otp-codes`, not merged |
 | F-04 | High | Tenancy | learner-api trusts the client's `X-Tenant-Host`; unbounded tenant cache | 0 | Fixed in `fix/a-02-tenant-resolution`, not merged |
-| F-05 | High | Video | EVS videos are not tenant-scoped: any tenant can list and attach any video | 0 | Open |
+| F-05 | High | Video | EVS videos are not tenant-scoped: any tenant can list and attach any video | 0 | Partly fixed in `fix/c-03-video-ownership-checks` (C-02, C-03), not merged; uploads (C-04) open |
 | F-06 | High | Payments | Refunds are not handled; learners keep access | 0 | Open |
 | F-07 | High | Payments | Razorpay webhooks fall back to `key_secret` | 0 | Fixed in `fix/p0-05-mandatory-webhook-secret`, not merged |
 | F-08 | High | Reliability | No transactional outbox; side effects lost on crash | 0 | Open |
@@ -185,6 +185,7 @@ Found 23 December 2026 while running the stack locally.
   [architecture-improvements.md §3](architecture-improvements.md#3-video-ownership). Estimate
   2.5–3.5 weeks.
 - **Verify:** Cross-tenant test: tenant B cannot list, preview or attach tenant A's video.
+- **Status:** ADR 0008 (C-01), `tenant_videos` with backfill (C-02) and the list/resolve/preview/attach/playback checks (C-03) are done on `fix/c-03-video-ownership-checks`, not merged. Uploads through admin-api (C-04) are not: this repo has no EVS upload contract, and until then videos reach `tenant_videos` only by backfill, a seed or an operator. The picker therefore lists nothing for a tenant with no owned videos. An operator assignment endpoint in the console is also not built yet.
 
 ### F-06 Refunds are not handled
 
