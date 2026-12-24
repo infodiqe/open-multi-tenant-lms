@@ -49,9 +49,9 @@ needs that do not exist yet) are **G-xx**, listed in
 | F-30 | Low | Code health | Files over 3,000 lines; helpers duplicated across APIs | Ongoing | Open |
 | F-31 | Critical | Web | Next.js 14 is past end of life: 14.2.35 still has critical advisories, including unauthenticated RCE in image optimisation | 0 | Fixed in `fix/p0-06-nextjs-15`, not merged |
 | F-33 | High | Web | `middleware.ts` in web and admin is never compiled, so neither middleware runs | 0 | Fixed in `fix/p0-06-nextjs-15`, not merged |
-| F-32 | High | Dependencies | Critical and high advisories in production dependencies (jsPDF, xmldom, xlsx, sharp and others) | 0–1 | Mostly fixed in `fix/p0-07-dependency-advisories` (zod left, P0-10) |
+| F-32 | High | Dependencies | Critical and high advisories in production dependencies (jsPDF, xmldom, xlsx, sharp and others) | 0–1 | Fixed in `fix/p0-07-dependency-advisories` and `fix/p0-10-zod-4`, not merged (one documented audit exception: imgly's bundled zod) |
 | F-34 | Medium | Auth | Admin sign-in follows any `callbackUrl`, including other sites (open redirect) | 0 | Open |
-| F-35 | Medium | Analytics | Watch-time rollup fails every run for a tenant: a duration stored as text ("00:06") is cast to a number | 0 | Open (P0-11) |
+| F-35 | Medium | Analytics | Watch-time rollup fails every run for a tenant: a duration stored as text ("00:06") is cast to a number | 0 | Fixed in `fix/p0-11-watch-time-rollup`, not merged |
 
 ## Critical
 
@@ -393,9 +393,8 @@ Found 23 December 2026 while running the stack locally.
 - **Where:** the learner-api `[watch-time]` rollup job. Logged every 5 minutes on the local
   stack on 24 Dec 2026: `rollup failed for tenant=...: invalid input syntax for type numeric:
   "00:06"`.
-- **Effect:** that tenant's watch-time totals are not updated, so watch-time reports and any
-  progress based on them are probably stale. Cause not yet traced: a duration saved as `mm:ss`
-  text where seconds are expected.
+- **Effect:** the rollup failed for every tenant with a session on a lecture that has a clock-string duration (all 15 timed demo lectures), so watch-time totals, average completion and drop-off buckets were never written.
+- **Cause:** `lectures.duration` is text and the admin saves `mm:ss`; the rollup cast it with `::numeric`.
 - **Fix:** find where the value is written, store seconds, and make the rollup skip (and log)
   a bad row instead of failing the whole tenant.
 
