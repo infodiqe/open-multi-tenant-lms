@@ -83,8 +83,10 @@ export function getAdapter(connection: ResolvedConnection): PaymentGatewayAdapte
   if (name === "RAZORPAY") {
     const keyId = credentials.key_id;
     const keySecret = credentials.key_secret;
-    if (!keyId || !keySecret) {
-      logger.error("Razorpay key_id and key_secret required");
+    if (!keyId || !keySecret || !credentials.webhook_secret) {
+      // As with Stripe below: without a webhook secret a payment can never be
+      // confirmed, so the connection must not take money (finding F-07).
+      logger.error("Razorpay key_id, key_secret and webhook_secret required");
       throw new Error("Payment service is not available. Please contact support.");
     }
     return new RazorpayAdapter({

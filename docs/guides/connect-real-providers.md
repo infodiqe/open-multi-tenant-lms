@@ -38,8 +38,9 @@ base URLs ([ADR 0007](../adr/0007-byo-gateway-per-tenant.md)).
 
    The keys are checked with a read-only call before they are saved (Stripe
    `GET /v1/balance`, Razorpay `GET /v1/plans`), then sealed. The webhook secret cannot be
-   checked that way: copy it carefully. For Razorpay always set a dedicated webhook secret;
-   without one the API falls back to the key secret.
+   checked that way: copy it carefully. The webhook secret is required for both gateways: a
+   self-managed connection cannot be saved without one, and webhooks for a connection that
+   lacks one are rejected.
 4. Activate the connection (one is active at a time) and buy something on the storefront.
    The order turns `PAID` when the webhook arrives; if it does not, the storefront's verify
    call still fulfils the order. Check the gateway's webhook log for 2xx answers.

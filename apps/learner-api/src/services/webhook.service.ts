@@ -1,4 +1,5 @@
 import { verifyRazorpayWebhookSignature } from "./payment/adapters/razorpay.adapter";
+import { razorpayDedupeId } from "./payment/razorpay-event-id";
 import { isStripePaidEvent } from "./payment/adapters/stripe.adapter";
 import { resolveConnectionById, getAdapter } from "./payment/gateway.factory";
 import { order_status } from "../db/enums";
@@ -11,6 +12,7 @@ import userSubscriptionService from "./user-subscription.service";
 import logger from "../utils/logger";
 
 const RAZORPAY_SIGNATURE_HEADER = "x-razorpay-signature";
+const RAZORPAY_EVENT_ID_HEADER = "x-razorpay-event-id";
 
 export function getRawBodyAsString(req: { body: Buffer | string }): string {
   if (Buffer.isBuffer(req.body)) return req.body.toString("utf8");
@@ -27,7 +29,17 @@ export function getRazorpaySignature(req: { headers: Record<string, string | str
  * Process Razorpay webhook: verify signature, idempotency, then handle payment.captured.
  * Returns true if processed (or duplicate), false if signature invalid or order not found.
  */
-export async function handleRazorpayWebhook(rawBody: string, signature: string): Promise<{
+/** Razorpay's unique id for a webhook event; retries of the same event carry the same id. */
+export function getRazorpayEventId(req: { headers: Record<string, string | string[] | undefined> }): string {
+  const v = req.headers[RAZORPAY_EVENT_ID_HEADER];
+  return (Array.isArray(v) ? v[0] : v) ?? "";
+}
+
+export async function handleRazorpayWebhook(
+  rawBody: string,
+  signature: string,
+  eventIdHeader = ""
+): Promise<{
   ok: boolean;
   duplicate?: boolean;
   error?: string;
@@ -55,13 +67,13 @@ export async function handleRazorpayWebhook(rawBody: string, signature: string):
   }
 
   const eventType = payload.event ?? "";
-  const eventId = payload.id ?? `evt-${Date.now()}`;
+  const eventId = razorpayDedupeId(eventIdHeader, payload.id, rawBody);
 
   logger.info(`[webhook] Received event=${eventType} id=${eventId}`);
 
   // ─── Subscription events ────────────────────────────────────────────────
   if (eventType.startsWith("subscription.")) {
-    return handleSubscriptionEvent(rawBody, signature, eventType, payload);
+    return handleSubscriptionEvent(rawBody, signature, eventType, payload, eventId);
   }
 
   // ─── Payment events for subscriptions (not orders) ──────────────────────
@@ -112,7 +124,9 @@ export async function handleRazorpayWebhook(rawBody: string, signature: string):
     return { ok: false, error: "No gateway connection" };
   }
 
-  const webhookSecret = connection.credentials.webhook_secret ?? connection.credentials.key_secret;
+  // Only the dedicated webhook secret verifies webhooks. Falling back to the API
+  // key_secret is rejected (finding F-07): the connection must be fixed instead.
+  const webhookSecret = connection.credentials.webhook_secret;
   if (!webhookSecret) {
     logger.warn(`[webhook] Rejected: no webhook secret configured for tenant=${order.tenant_id} connection=${connection.connection_id}`);
     return { ok: false, error: "Webhook secret not configured" };
@@ -190,7 +204,8 @@ async function handleSubscriptionEvent(
   rawBody: string,
   signature: string,
   eventType: string,
-  payload: Record<string, unknown>
+  payload: Record<string, unknown>,
+  eventId: string
 ): Promise<{ ok: boolean; duplicate?: boolean; error?: string }> {
   const subscriptionEntity = (payload as any)?.payload?.subscription?.entity;
   if (!subscriptionEntity?.id) {
@@ -219,25 +234,21 @@ async function handleSubscriptionEvent(
     return { ok: false, error: "No gateway connection for tenant" };
   }
 
-  const webhookSecret = connection.credentials.webhook_secret ?? connection.credentials.key_secret;
+  const webhookSecret = connection.credentials.webhook_secret;
   if (!webhookSecret) {
     logger.warn(
-      `[webhook:sub] Rejected: no webhook secret configured for tenant=${sub.tenant_id} connection=${connection.connection_id} ` +
-      `(has webhook_secret=${!!connection.credentials.webhook_secret}, has key_secret=${!!connection.credentials.key_secret})`
+      `[webhook:sub] Rejected: no webhook secret configured for tenant=${sub.tenant_id} connection=${connection.connection_id}`
     );
     return { ok: false, error: "Webhook secret not configured" };
   }
 
   if (!verifyRazorpayWebhookSignature(rawBody, signature, webhookSecret)) {
     logger.warn(
-      `[webhook:sub] Rejected: invalid signature for subscription=${sub.id} tenant=${sub.tenant_id} ` +
-      `(secret_source=${connection.credentials.webhook_secret ? "webhook_secret" : "key_secret"}, ` +
-      `secret_len=${webhookSecret.length}, sig_len=${signature.length})`
+      `[webhook:sub] Rejected: invalid signature for subscription=${sub.id} tenant=${sub.tenant_id}`
     );
     return { ok: false, error: "Invalid signature" };
   }
 
-  const eventId = (payload as any).id ?? `sub-${eventType}-${Date.now()}`;
   logger.info(`[webhook:sub] Signature verified. Dispatching event=${eventType} eventId=${eventId} to subscription service`);
 
   // Delegate to subscription service for stateful handling

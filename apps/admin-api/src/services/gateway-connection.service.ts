@@ -6,7 +6,7 @@ import { db } from "../db/connection";
 import { gateway_connection_status } from "../db/enums";
 import * as billingProvidersRepo from "../repositories/billing-providers.repository";
 import tenantGatewayConnectionsRepository from "../repositories/tenant-gateway-connections.repository";
-import { encryptCredentials } from "../utils/credential-encryption";
+import { encryptCredentials, hasWebhookSecret } from "../utils/credential-encryption";
 import { BadRequestError } from "../errors/bad-request.error";
 import { NotFoundError } from "../errors/not-found.error";
 
@@ -94,6 +94,7 @@ function toResponse(
     mode: row.mode,
     label: row.label,
     credentials_configured: credentialsConfigured,
+    webhook_secret_configured: hasWebhookSecret(row.credentials_encrypted),
     platform_commission_pct: row.platform_commission_pct
       ? Number(row.platform_commission_pct)
       : null,
@@ -111,6 +112,19 @@ function toResponse(
 
 /** Tenant checkout gateways this platform supports. */
 const SUPPORTED_GATEWAYS = new Set(["RAZORPAY", "STRIPE"]);
+
+/**
+ * Self-managed Razorpay and Stripe connections must carry a dedicated webhook
+ * secret. Without it a payment notification cannot be verified, and Razorpay
+ * verification used to fall back to the API key_secret (finding F-07).
+ */
+function requireWebhookSecret(credentials: Record<string, string> | null | undefined): void {
+  if (!credentials?.webhook_secret?.trim()) {
+    throw new BadRequestError(
+      "A webhook secret is required. Create a webhook in your gateway dashboard and paste its secret."
+    );
+  }
+}
 
 class GatewayConnectionService {
   /**
@@ -245,6 +259,7 @@ class GatewayConnectionService {
     if (data.mode === "SELF_MANAGED") {
       const schema = parseCredentialSchema(provider.credential_schema);
       validateCredentialsAgainstSchema(schema, data.credentials ?? null);
+      requireWebhookSecret(data.credentials);
     }
 
     const now = new Date();
@@ -342,6 +357,7 @@ class GatewayConnectionService {
     // Handle credentials, verify OUTSIDE the transaction (external HTTP call)
     if (data.credentials !== undefined) {
       if (existing.mode === "SELF_MANAGED" && data.credentials) {
+        requireWebhookSecret(data.credentials);
         const provider = await billingProvidersRepo.findProviderById(existing.provider_id);
         const providerName = (provider?.name ?? "").toUpperCase();
         const creds = data.credentials as Record<string, string | undefined>;
