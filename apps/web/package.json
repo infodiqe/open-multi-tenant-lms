@@ -17,7 +17,7 @@
     "@open-mtlms/lms-templates": "workspace:*",
     "@open-mtlms/shared": "workspace:*",
     "@open-mtlms/ui-config": "workspace:*",
-    "@hookform/resolvers": "^3.3.4",
+    "@hookform/resolvers": "^5.2.2",
     "@radix-ui/react-accordion": "^1.1.2",
     "@radix-ui/react-alert-dialog": "^1.0.5",
     "@radix-ui/react-dialog": "^1.0.5",
@@ -64,7 +64,7 @@
     "remark-math": "^6.0.0",
     "tailwind-merge": "^2.2.1",
     "tailwindcss-animate": "^1.0.7",
-    "zod": "^3.22.4",
+    "zod": "^4.6.7",
     "zustand": "^4.5.0",
     "pdfjs-dist": "4.8.69"
   },

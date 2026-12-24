@@ -27,7 +27,7 @@ const couponSchema = z.object({
   // test-series coupons folded in by the unification migration) preserves its
   // type instead of silently rewriting "₹100 off" as "100% off".
   discount_type: z.enum(["PERCENTAGE", "FIXED"]).default("PERCENTAGE"),
-  discount_value: z.number({ coerce: true }).positive("Must be positive"),
+  discount_value: z.coerce.number().positive("Must be positive"),
   valid_from: z.string().min(1, "Start date is required"),
   valid_to: z.string().nullable().optional(),
   max_uses: z.preprocess(
@@ -45,7 +45,8 @@ const couponSchema = z.object({
   { path: ["discount_value"], message: "Percentage must be between 1 and 100" },
 );
 
-export type CouponFormData = z.infer<typeof couponSchema>;
+export type CouponFormInput = z.input<typeof couponSchema>;
+export type CouponFormData = z.output<typeof couponSchema>;
 
 interface CouponFormProps {
   coupon?: Coupon;
@@ -75,7 +76,7 @@ export function CouponForm({ coupon }: CouponFormProps) {
     setItemsChanged(true);
   };
 
-  const form = useForm<CouponFormData>({
+  const form = useForm<CouponFormInput, unknown, CouponFormData>({
     resolver: zodResolver(couponSchema),
     defaultValues: coupon
       ? {

@@ -62,7 +62,7 @@ export const downloadActionParamsSchema = z.object({
 
 export const openModalActionParamsSchema = z.object({
   modalId: z.string().min(1, "Modal ID is required"),
-  data: z.record(z.unknown()).optional(),
+  data: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const scrollToSectionActionParamsSchema = z.object({
@@ -87,7 +87,7 @@ export const contactFormActionParamsSchema = z.object({
 
 export const customActionParamsSchema = z.object({
   actionId: z.string().min(1, "Action identifier is required"),
-  params: z.record(z.unknown()).optional(),
+  params: z.record(z.string(), z.unknown()).optional(),
 });
 
 // ============================================================================

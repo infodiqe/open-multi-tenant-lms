@@ -390,7 +390,7 @@ export const sectionConfigSchema = z.object({
   order: z.number(),
   visible: z.boolean(),
   deleted: z.boolean(),
-  content: z.record(z.unknown()),
+  content: z.record(z.string(), z.unknown()),
   settings: sectionSettingsSchema,
   createdAt: z.string(),
   updatedAt: z.string(),
