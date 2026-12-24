@@ -25,7 +25,7 @@ needs that do not exist yet) are **G-xx**, listed in
 | F-06 | High | Payments | Refunds are not handled; learners keep access | 0 | Open |
 | F-07 | High | Payments | Razorpay webhooks fall back to `key_secret` | 0 | Fixed in `fix/p0-05-mandatory-webhook-secret`, not merged |
 | F-08 | High | Reliability | No transactional outbox; side effects lost on crash | 0 | Open |
-| F-09 | High | Tenancy | Several admin routes skip `requireActiveTenant` | 0 | Open |
+| F-09 | High | Tenancy | Several admin routes skip `requireActiveTenant` | 0 | Fixed in `fix/a-05-require-active-tenant`, not merged |
 | F-10 | High | Auth | Sign-out does not revoke tokens; no second factor | 0 | Open |
 | F-11 | High | Web | Storefront server rendering trusts client host headers | 0 | Fixed in `fix/a-02-tenant-resolution`, not merged |
 | F-12 | High | Payments | GST invoicing is not per tenant; IGST constant; no credit notes | 1 | Open |
@@ -232,6 +232,7 @@ Found 23 December 2026 while running the stack locally.
   read-only router.
 - **Verify:** A test enumerates mounted routers and fails if a tenant-scoped one lacks the
   middleware. A suspended tenant gets 403 on writes.
+- **Status:** Fixed in `fix/a-05-require-active-tenant` (not merged). `/pages`, `/tenants`, `/upload` and the three certificate routers are now behind `requireActiveTenant`. The public lookups were not moved to a separate router: the middleware only marks the request and the check runs inside `authenticateTenantUser`, so routes that never authenticate are unaffected. `tests/routes/tenant-status-mounts.test.ts` fails if a mount is neither guarded nor on its exempt list (with reasons). Suspended tenants keep reads and the billing routes.
 
 ### F-10 Sign-out does not revoke tokens; no second factor
 

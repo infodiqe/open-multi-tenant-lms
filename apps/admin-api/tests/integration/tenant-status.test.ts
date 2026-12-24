@@ -45,3 +45,29 @@ describe("tenant status", () => {
     expect(rows.map((r) => r.slug)).toEqual(["while-active"]);
   });
 });
+
+describe("tenant status on the routers F-09 named", () => {
+  it("blocks a SUSPENDED tenant's writes to pages, uploads and certificate settings, and keeps reads", async () => {
+    const tenant = await createTenant(stack.db, "status-f09");
+    const auth = { token: tenant.token, tenantId: tenant.id };
+    await stack.db.updateTable("tenants").set({ status: "SUSPENDED" }).where("id", "=", tenant.id).execute();
+
+    const writes: Array<[string, string]> = [
+      ["POST", "/pages/templates/apply"],
+      ["POST", "/upload/base64"],
+      ["PUT", "/tenant/certificate-templates/select"],
+      ["POST", "/tenant/certificate-designer"],
+      ["PUT", "/tenant/certificate-assignments/COURSE"],
+      ["PUT", `/tenants/${tenant.id}/layout`],
+    ];
+    for (const [method, path] of writes) {
+      const res = await call(stack.admin, method, path, { ...auth, body: {} });
+      expect(res.status, `${method} ${path}`).toBe(403);
+      expect(JSON.stringify(res.body), `${method} ${path}`).toContain("suspended");
+    }
+
+    // Reads still work for a suspended tenant (not blocked by status).
+    const read = await call(stack.admin, "GET", "/tenant/certificate-designer", auth);
+    expect(read.status).not.toBe(403);
+  });
+});
