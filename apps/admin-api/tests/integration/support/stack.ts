@@ -87,8 +87,30 @@ export function testDb(): Kysely<DB> {
   });
 }
 
+/**
+ * Rate-limit counters live in Redis and outlive a test run (15 minute windows), so a second run
+ * would start with the first run's counts. Clear them (keys contain ":rl:") before the apps start.
+ */
+export async function clearRateLimitCounters(): Promise<void> {
+  const { createClient } = await import("redis");
+  const client = createClient({
+    socket: { host: process.env.REDIS_HOST ?? "127.0.0.1", port: Number(process.env.REDIS_PORT ?? 6379) },
+    database: Number(process.env.REDIS_DB ?? 0),
+  });
+  client.on("error", () => undefined);
+  await client.connect();
+  try {
+    for await (const keys of client.scanIterator({ MATCH: "*:rl:*", COUNT: 500 })) {
+      for (const key of keys) await client.del(key);
+    }
+  } finally {
+    await client.quit();
+  }
+}
+
 export async function startStack(): Promise<Stack> {
   assertTestDatabase();
+  await clearRateLimitCounters();
   const [consoleSrv, adminSrv, learnerSrv, stubsSrv, learnerRelay, adminRelay] = await Promise.all([bind(), bind(), bind(), bind(), bind(), bind()]);
 
   // The stubs post webhooks to these relays, which record them and (unless told to

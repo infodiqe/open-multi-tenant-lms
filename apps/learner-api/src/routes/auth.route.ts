@@ -24,7 +24,7 @@ import {
 import { authenticateUser } from "../middlewares/auth.middleware";
 import config from "../config";
 import { asyncHandler } from "../utils/asynchandler";
-import { RateLimiter } from "../utils/rate-limit";
+import { RateLimitedError, RateLimiter } from "../utils/rate-limiter";
 import { normalizePhone } from "../utils/normalize-phone";
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } }); // 5MB
@@ -34,7 +34,8 @@ const TEN_MINUTES_MS = 10 * 60 * 1000;
 // Per-IP and per-identifier limits on every unauthenticated credential endpoint.
 // Sized to absorb a normal user's retry storm without giving an attacker enough
 // budget to guess passwords or OTPs, or to enumerate accounts. Counts live in
-// Redis (shared by every worker and task) and fall back to in-process counts.
+// Redis (shared by every worker and task). If Redis is down, sign-in is refused (503)
+// rather than counted in process memory (finding F-18).
 // AUTH_RATE_LIMIT_SCALE multiplies every budget (the local demo stack raises it
 // so repeated end-to-end runs do not lock the demo accounts out).
 const limiter = (label: string, max: number) =>
@@ -78,14 +79,19 @@ const byEmailAndPhone: Identify = (b) => {
 };
 
 function rateLimit(limit: { ip: RateLimiter; id: RateLimiter | null }, identify?: Identify) {
-  return asyncHandler(async (req: Request, _res: Response, next: NextFunction) => {
-    const tenantId = req.tenant?.id;
-    const ip = clientIp(req);
-    if (ip) await limit.ip.consume(tenantScopedKey(tenantId, `ip:${ip}`));
-    if (limit.id && identify) {
-      for (const id of identify((req.body ?? {}) as Record<string, unknown>)) {
-        await limit.id.consume(tenantScopedKey(tenantId, id));
+  return asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const tenantId = req.tenant?.id;
+      const ip = clientIp(req);
+      if (ip) await limit.ip.consume(tenantScopedKey(tenantId, `ip:${ip}`));
+      if (limit.id && identify) {
+        for (const id of identify((req.body ?? {}) as Record<string, unknown>)) {
+          await limit.id.consume(tenantScopedKey(tenantId, id));
+        }
       }
+    } catch (err) {
+      if (err instanceof RateLimitedError) res.setHeader("Retry-After", String(err.retryAfterSeconds));
+      throw err;
     }
     next();
   });
