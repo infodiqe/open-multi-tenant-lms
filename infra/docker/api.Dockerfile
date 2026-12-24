@@ -38,6 +38,8 @@ RUN test -n "$APP" || { echo "build arg APP is required (console-api | admin-api
 # package.json too: it pins the pnpm version (packageManager) and carries the overrides
 # the frozen lockfile is checked against.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# Vendored tarballs used as file: dependencies (xlsx); `pnpm fetch` needs them.
+COPY vendor ./vendor
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm fetch
 COPY . .
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
