@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start -p ${PORT:-3620}",
     "lint": "next lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "API_INTERNAL_BASE_URL=http://127.0.0.1:5997/api/v1 node --import tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@open-mtlms/book-templates": "workspace:*",

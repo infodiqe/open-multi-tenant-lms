@@ -18,6 +18,24 @@ interface TenantInfo {
   tenantId: string;
   tenantSlug: string;
   tenantName: string;
+  tenantStatus?: string;
+}
+
+/** Longest the tenant lookup may block a page request. */
+const LOOKUP_TIMEOUT_MS = 2000;
+
+/**
+ * Copy the incoming headers minus every `x-tenant-*` header. The page and
+ * route handlers trust these headers, so only this middleware may set them;
+ * a client-supplied value must never get through, including on hosts where no
+ * tenant resolves.
+ */
+function sanitizedHeaders(request: NextRequest): Headers {
+  const headers = new Headers(request.headers);
+  for (const name of [...headers.keys()]) {
+    if (name.toLowerCase().startsWith("x-tenant-")) headers.delete(name);
+  }
+  return headers;
 }
 
 // In-memory cache for tenant lookups (per server instance).
@@ -64,6 +82,8 @@ async function lookupTenant(host: string): Promise<TenantInfo | null | undefined
     const response = await fetch(`${API_URL}/tenant/info`, {
       method: "GET",
       headers: { "Content-Type": "application/json", "X-Tenant-Host": host },
+      // A slow learner API must not hang every storefront page.
+      signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS),
     });
     if (!response.ok) {
       // 400/404: the learner API could not resolve a tenant for this host.
@@ -71,7 +91,7 @@ async function lookupTenant(host: string): Promise<TenantInfo | null | undefined
       if (data === null) tenantCache.set(key, { data, timestamp: Date.now() });
       return data;
     }
-    const json = (await response.json()) as { data?: { id: string; slug: string; name?: string } };
+    const json = (await response.json()) as { data?: { id: string; slug: string; name?: string; status?: string } };
     if (!json.data?.id) {
       tenantCache.set(key, { data: null, timestamp: Date.now() });
       return null;
@@ -80,6 +100,7 @@ async function lookupTenant(host: string): Promise<TenantInfo | null | undefined
       tenantId: json.data.id,
       tenantSlug: json.data.slug,
       tenantName: json.data.name ?? json.data.slug,
+      tenantStatus: json.data.status,
     };
     tenantCache.set(key, { data: tenant, timestamp: Date.now() });
     return tenant;
@@ -127,7 +148,7 @@ export async function middleware(request: NextRequest) {
   // (A failed lookup, `undefined`, falls through so an API blip does not 404
   // every page; the page itself then shows its own error state.)
   if (hostKind.kind !== "root" && tenant === null) {
-    const notFoundHeaders = new Headers(request.headers);
+    const notFoundHeaders = sanitizedHeaders(request);
     notFoundHeaders.set("x-tenant-host", hostname);
     return NextResponse.rewrite(new URL("/404", request.url), {
       request: { headers: notFoundHeaders },
@@ -135,12 +156,15 @@ export async function middleware(request: NextRequest) {
   }
 
   // Create request headers with tenant context
-  const requestHeaders = new Headers(request.headers);
+  const requestHeaders = sanitizedHeaders(request);
   // Always set x-tenant-host for the template API to use
   requestHeaders.set("x-tenant-host", hostname);
   if (tenant) {
     requestHeaders.set("x-tenant-id", tenant.tenantId);
     requestHeaders.set("x-tenant-slug", tenant.tenantSlug);
+    // Header values must be ISO-8859-1; tenant names can hold any script.
+    requestHeaders.set("x-tenant-name", encodeURIComponent(tenant.tenantName));
+    if (tenant.tenantStatus) requestHeaders.set("x-tenant-status", tenant.tenantStatus);
     if (hostKind.kind === "custom") requestHeaders.set("x-tenant-domain", bareHost(hostname));
   }
 

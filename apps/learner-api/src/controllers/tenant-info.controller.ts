@@ -22,6 +22,8 @@ export const getTenantInfo = async (req: Request, res: Response<IResponseFormat>
       id: tenant.id,
       name: tenant.name,
       slug: tenant.slug,
+      // Lets the storefront maintenance page tell SUSPENDED from CANCELLED.
+      status: tenant.status,
       logoUrl,
       // Store links from admin Organisation → Mobile Apps; the website footer
       // shows "Download App" badges for whichever are set.
