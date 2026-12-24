@@ -133,6 +133,7 @@ export function MathEquationDialog({
               <Label className="text-muted-foreground text-xs">Preview</Label>
               <div className="bg-muted/40 flex min-h-[60px] items-center justify-center rounded-md border p-3">
                 {previewHtml ? (
+                  // eslint-disable-next-line no-restricted-syntax -- KaTeX output (trust is off); failures fall back to escaped text
                   <span dangerouslySetInnerHTML={{ __html: previewHtml }} />
                 ) : (
                   <span className="text-muted-foreground text-xs">
@@ -234,6 +235,7 @@ function FormulaRow({
       <span className="text-foreground text-xs font-medium">{name}</span>
       <span
         className="text-muted-foreground line-clamp-1 text-sm"
+        // eslint-disable-next-line no-restricted-syntax -- KaTeX output (trust is off); failures fall back to escaped text
         dangerouslySetInnerHTML={{ __html: html }}
       />
     </button>

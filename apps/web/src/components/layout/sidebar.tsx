@@ -1,5 +1,6 @@
 "use client";
 
+import { sanitizeHtml, TRUSTED_EMBED_HOSTS } from "@open-mtlms/shared/sanitize";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { SafeLink, Tooltip, TooltipContent, TooltipTrigger } from "@open-mtlms/core";
 import Image from "next/image";
@@ -405,7 +406,7 @@ export function Sidebar({
           <div
             key={widget.id}
             className="px-3 py-4"
-            dangerouslySetInnerHTML={{ __html: widget.content.html }}
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(widget.content.html, { iframeHosts: TRUSTED_EMBED_HOSTS }) }}
           />
         ) : null;
 

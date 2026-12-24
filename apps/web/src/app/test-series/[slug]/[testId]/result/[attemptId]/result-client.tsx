@@ -1,5 +1,6 @@
 "use client";
 
+import { sanitizeHtml } from "@open-mtlms/shared/sanitize";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -77,7 +78,7 @@ function renderUnknown(value: unknown): React.ReactNode {
     }[imageSize];
     let textNode: React.ReactNode = null;
     if (typeof obj.html === "string") {
-      textNode = <span dangerouslySetInnerHTML={{ __html: obj.html }} />;
+      textNode = <span dangerouslySetInnerHTML={{ __html: sanitizeHtml(obj.html) }} />;
     } else if (typeof obj.text === "string") {
       textNode = <MathText block={false}>{obj.text}</MathText>;
     }

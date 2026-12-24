@@ -1,5 +1,6 @@
 "use client";
 
+import { sanitizeHtml } from "@open-mtlms/shared/sanitize";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { ReactReader, type IReactReaderStyle } from "react-reader";
 import { useRouter } from "next/navigation";
@@ -2031,7 +2032,7 @@ export function EpubReader({ bookData, bookName, bookId, bookDescription, onBack
                   className="prose prose-sm max-w-none"
                   style={{ color: currentThemeConfig.tocButton }}
                   dangerouslySetInnerHTML={{
-                    __html: `<p class="mb-3">${parseMarkdown(summaryContent)}</p>`,
+                    __html: sanitizeHtml(`<p class="mb-3">${parseMarkdown(summaryContent)}</p>`),
                   }}
                 />
               )}
@@ -2154,7 +2155,7 @@ export function EpubReader({ bookData, bookName, bookId, bookDescription, onBack
                   className="prose prose-sm max-w-none"
                   style={{ color: currentThemeConfig.tocButton }}
                   dangerouslySetInnerHTML={{
-                    __html: `<p class="mb-3">${parseMarkdown(explainContent)}</p>`,
+                    __html: sanitizeHtml(`<p class="mb-3">${parseMarkdown(explainContent)}</p>`),
                   }}
                 />
               )}

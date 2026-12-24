@@ -1,5 +1,6 @@
 "use client";
 
+import { sanitizeHtml, TRUSTED_EMBED_HOSTS } from "@open-mtlms/shared/sanitize";
 import { Button, ScrollArea } from "@open-mtlms/core";
 import type { LayoutSidebar, SidebarNavItem, SidebarWidget } from "@open-mtlms/shared";
 import {
@@ -297,7 +298,7 @@ export function Sidebar({
           <div
             key={widget.id}
             className="px-3 py-4"
-            dangerouslySetInnerHTML={{ __html: widget.content.html }}
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(widget.content.html, { iframeHosts: TRUSTED_EMBED_HOSTS }) }}
           />
         ) : null;
 
