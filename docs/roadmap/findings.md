@@ -33,7 +33,7 @@ needs that do not exist yet) are **G-xx**, listed in
 | F-14 | High | Payments | Tenants can write `platform_commission_*` | 0 | Fixed in `fix/p0-03-tenant-commission-fields`, not merged |
 | F-15 | High | Operations | No error tracking or tracing | 0 | Open |
 | F-16 | Medium | Keys | `INTERNAL_API_KEY` compared with `!==` | 0 | Fixed in `fix/p0-02-internal-key-constant-time`, not merged |
-| F-17 | Medium | Web | Tenant HTML rendered without sanitising | 0 | Open |
+| F-17 | Medium | Web | Tenant HTML rendered without sanitising | 0 | Fixed in `fix/a-07-sanitise-tenant-html`, not merged |
 | F-18 | Medium | Auth | Sign-in rate limiters count in process memory | 0 | Open |
 | F-19 | Medium | Operations | `/health` does not check the database or Redis | 0 | Open |
 | F-20 | Medium | CI | Security, image and end-to-end workflows are parked | 0 | Partly fixed: `ci/p0-04-security-and-image-workflows` (security and image workflows; end-to-end still parked) |
@@ -313,6 +313,17 @@ Found 23 December 2026 while running the stack locally.
   ([apps/web/src/components/test-attempt/HighlightablePassage.tsx](../../apps/web/src/components/test-attempt/HighlightablePassage.tsx)).
 - **Fix:** Sanitise with DOMPurify (or `sanitize-html` on the server) through one shared
   helper. Add a CSP with nonces. Lint against raw `dangerouslySetInnerHTML` outside the helper.
+- **Done in A-07:** one parse5-based helper, `@open-mtlms/shared/sanitize`, used at every sink
+  (sidebar widgets, book descriptions, test question HTML, EPUB summaries, lesson text), and an
+  ESLint rule that rejects `dangerouslySetInnerHTML` unless it wraps `sanitizeHtml()` (`<style>`
+  and `<script>` are exempt: theme CSS is validated, JSON-LD is escaped).
+- **Found while fixing:** the existing lms-templates sanitiser was a regex that let
+  `href="java&#x73;cript:..."` through (a live `javascript:` link in lesson text). And three KaTeX
+  fallbacks returned raw user text as HTML when KaTeX threw. Both fixed.
+- **Behaviour change:** custom-HTML sidebar widgets no longer run scripts, inline handlers, `id`s,
+  inline styles other than `text-align`, or iframes outside YouTube/Vimeo.
+- **Not done:** the CSP with nonces. It needs the Next.js nonce plumbing and an audit of inline
+  scripts (analytics), so it is a separate ticket.
 
 ### F-18 Sign-in rate limiters count in process memory
 

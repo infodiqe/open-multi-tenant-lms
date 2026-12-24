@@ -38,7 +38,7 @@ tests; updates [findings.md](findings.md) and, if the gap is listed there,
 | A-04 | F-10 | TOTP for operators (required) and tenant staff (optional per tenant) | Operator sign-in requires a second factor |
 | A-05 | F-09 | `requireActiveTenant` on every tenant-scoped admin router; split public tenant lookups onto a read-only router | Router enumeration test; suspended tenant gets 403 on writes |
 | A-06 | F-18 | Redis-backed sign-in limiters in all three APIs; fail closed when Redis is down | Limit holds across two processes in a test |
-| A-07 | F-17 | Shared sanitiser for tenant HTML (sidebar widget, book descriptions, test question HTML); lint rule against raw `dangerouslySetInnerHTML` | XSS payload test renders inert |
+| A-07 | F-17 (done in `fix/a-07-sanitise-tenant-html`, not merged; CSP with nonces split out) | Shared sanitiser for tenant HTML (sidebar widget, book descriptions, test question HTML); lint rule against raw `dangerouslySetInnerHTML` | XSS payload test renders inert |
 
 ## Track B: payments and reliability (1–2 engineers)
 
