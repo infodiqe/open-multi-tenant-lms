@@ -51,6 +51,7 @@ needs that do not exist yet) are **G-xx**, listed in
 | F-33 | High | Web | `middleware.ts` in web and admin is never compiled, so neither middleware runs | 0 | Fixed in `fix/p0-06-nextjs-15`, not merged |
 | F-32 | High | Dependencies | Critical and high advisories in production dependencies (jsPDF, xmldom, xlsx, sharp and others) | 0–1 | Open |
 | F-34 | Medium | Auth | Admin sign-in follows any `callbackUrl`, including other sites (open redirect) | 0 | Open |
+| F-35 | Medium | Analytics | Watch-time rollup fails every run for a tenant: a duration stored as text ("00:06") is cast to a number | 0 | Open |
 
 ## Critical
 
@@ -386,6 +387,17 @@ Found 23 December 2026 while running the stack locally.
   `/dashboard`. Share one helper between the two call sites and add a unit test.
 - **Verify:** `callbackUrl=https://example.org` and `callbackUrl=//example.org` both land on
   `/dashboard`.
+
+### F-35 Watch-time rollup fails for a tenant
+
+- **Where:** the learner-api `[watch-time]` rollup job. Logged every 5 minutes on the local
+  stack on 24 Dec 2026: `rollup failed for tenant=...: invalid input syntax for type numeric:
+  "00:06"`.
+- **Effect:** that tenant's watch-time totals are not updated, so watch-time reports and any
+  progress based on them are probably stale. Cause not yet traced: a duration saved as `mm:ss`
+  text where seconds are expected.
+- **Fix:** find where the value is written, store seconds, and make the rollup skip (and log)
+  a bad row instead of failing the whole tenant.
 
 ## Low
 

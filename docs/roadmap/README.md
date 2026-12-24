@@ -22,6 +22,7 @@ are cleared.
 | 5 | [architecture-improvements.md](architecture-improvements.md) | The target design for each change, including localisation, payouts, leads, low bandwidth and VPS deployment |
 | 6 | [phase-0-backlog.md](phase-0-backlog.md) | Ticket-ready Phase 0 work in order, with acceptance criteria. Pick up work here |
 | 7 | [launch-plan.md](launch-plan.md) | All workstreams, applications and services, the sequence and open decisions |
+| 8 | [progress.md](progress.md) | What is done, in review and in progress, ticket by ticket. Updated by every task ([AGENTS.md](../../AGENTS.md)) |
 
 ## Your first week
 
