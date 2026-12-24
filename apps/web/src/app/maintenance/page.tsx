@@ -9,7 +9,14 @@ export const metadata: Metadata = {
 
 export default async function MaintenancePage() {
   const headersList = await headers();
-  const tenantName = headersList.get("x-tenant-name");
+  const rawName = headersList.get("x-tenant-name");
+  // The middleware URI-encodes the name so non-Latin names survive HTTP headers.
+  let tenantName: string | null = null;
+  try {
+    tenantName = rawName ? decodeURIComponent(rawName) : null;
+  } catch {
+    tenantName = null;
+  }
   const tenantStatus = headersList.get("x-tenant-status");
 
   const isCancelled = tenantStatus === "CANCELLED";
