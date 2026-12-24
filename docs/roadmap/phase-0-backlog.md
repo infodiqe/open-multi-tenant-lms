@@ -55,7 +55,7 @@ tests; updates [findings.md](findings.md) and, if the gap is listed there,
 | Ticket | Findings | Work | Done when |
 | --- | --- | --- | --- |
 | C-01 | F-05 (done in `docs/c-01-video-ownership-adr`, not merged: ADR 0008) | Write the video-ownership ADR amending ADR 0005 | ADR merged |
-| C-02 | F-05 | `tenant_videos` table and migration; backfill from current lesson attachments | Every attached EVS video has an owner |
+| C-02 | F-05 (done in `fix/c-02-tenant-videos`, not merged) | `tenant_videos` table and migration; backfill from current lesson attachments | Every attached EVS video has an owner |
 | C-03 | F-05 | Picker lists from `tenant_videos`; attach and preview check ownership in [video-source.service.ts](../../apps/admin-api/src/services/video-source.service.ts) | Cross-tenant test: tenant B cannot list, preview or attach tenant A's video |
 | C-04 | F-05 | Uploads through admin-api to EVS, recording ownership and status | A new upload appears only in its tenant's picker |
 
