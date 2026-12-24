@@ -24,8 +24,9 @@ tests; updates [findings.md](findings.md) and, if the gap is listed there,
 | P0-06 | F-31 | **Done in `fix/p0-06-nextjs-15` (15.5.31), not merged.** Upgrade web, admin and console to Next.js 15.5.28 or later (React 19 for App Router). Until then, disable the image optimiser or block `/_next/image` at the edge | `pnpm audit --prod` lists no `next` advisories; builds and smoke test pass |
 | P0-07 | F-32 | **Done in `fix/p0-07-dependency-advisories`, not merged; zod moved to P0-10.** Upgrade or replace vulnerable production dependencies, request-path ones first; then make the audit job blocking | `pnpm audit --prod --audit-level=high` passes in CI |
 | P0-08 | F-33 | **Done in `fix/p0-06-nextjs-15`, not merged.** Move web and admin `middleware.ts` into `src/` so they are compiled; test every redirect and tenant-host path | Build lists `ƒ Middleware`; admin `/dashboard` without a cookie redirects to `/login` |
-| P0-09 | F-34 | Only follow same-site paths from `callbackUrl` after admin sign-in; one shared helper for both call sites | Unit test: `https://example.org` and `//example.org` both land on `/dashboard` |
+| P0-09 | F-34 | **Done in `fix/p0-09-admin-auth-redirects`, not merged.** Only follow same-site paths from `callbackUrl` after admin sign-in; one shared helper for both call sites | Unit test: `https://example.org` and `//example.org` both land on `/dashboard` |
 | P0-10 | F-32 | Move the browser apps and `packages/shared` from zod 3 to zod 4 (GHSA-mrhx-c7xc-m3w5), with `@hookform/resolvers` 5; check `@imgly/background-removal`. Then make the CI audit job block at `--audit-level=high` | `pnpm audit --prod --audit-level=high` passes; form validation unchanged in admin and web |
+| P0-11 | F-35 | Trace where watch time is saved as `mm:ss` text, store seconds, and make the rollup skip and log a bad row instead of failing the whole tenant | Rollup runs clean on the demo data; a test with a bad row still rolls up the rest |
 
 ## Track A: auth and tenancy (2 engineers)
 

@@ -20,6 +20,7 @@ Statuses: `In progress`, `Done, not merged`, `Merged`, `Blocked (reason)`.
 | P0-08 | F-33 | Done, not merged (in P0-06 branch) | `fix/p0-06-nextjs-15` | 24 Dec 2026 | Builds list `ƒ Middleware`; live redirects checked |
 | P0-09 | F-34 | Done, not merged | `fix/p0-09-admin-auth-redirects` | 24 Dec 2026 | Browser test `e2e/tests/05-sign-in-redirects.spec.ts` (4/4) |
 | P0-10 | F-32 (zod) | Open | | | |
+| P0-11 | F-35 | Open | | | |
 
 Merge order: docs, P0-04, P0-06 (contains P0-01), P0-07, P0-09, P0-02, P0-03, P0-05. After P0-07 merges, make the CI audit job blocking at `--audit-level=critical`; raise it to `high` once P0-10 merges.
 

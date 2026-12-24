@@ -51,7 +51,7 @@ needs that do not exist yet) are **G-xx**, listed in
 | F-33 | High | Web | `middleware.ts` in web and admin is never compiled, so neither middleware runs | 0 | Fixed in `fix/p0-06-nextjs-15`, not merged |
 | F-32 | High | Dependencies | Critical and high advisories in production dependencies (jsPDF, xmldom, xlsx, sharp and others) | 0–1 | Mostly fixed in `fix/p0-07-dependency-advisories` (zod left, P0-10) |
 | F-34 | Medium | Auth | Admin sign-in follows any `callbackUrl`, including other sites (open redirect) | 0 | Open |
-| F-35 | Medium | Analytics | Watch-time rollup fails every run for a tenant: a duration stored as text ("00:06") is cast to a number | 0 | Open |
+| F-35 | Medium | Analytics | Watch-time rollup fails every run for a tenant: a duration stored as text ("00:06") is cast to a number | 0 | Open (P0-11) |
 
 ## Critical
 
