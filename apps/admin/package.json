@@ -20,7 +20,7 @@
     "@open-mtlms/lms-templates": "workspace:*",
     "@open-mtlms/shared": "workspace:*",
     "@open-mtlms/ui-config": "workspace:*",
-    "@hookform/resolvers": "^3.3.4",
+    "@hookform/resolvers": "^5.2.2",
     "@imgly/background-removal": "^1.7.0",
     "@monaco-editor/react": "^4.7.0",
     "@tanstack/react-query": "^5.62.8",
@@ -53,7 +53,7 @@
     "recharts": "^3.7.0",
     "tailwind-merge": "^2.2.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
-    "zod": "^3.22.4",
+    "zod": "^4.6.7",
     "zustand": "^5.0.2",
     "pdfjs-dist": "4.8.69",
     "epubjs": "^0.3.93"
