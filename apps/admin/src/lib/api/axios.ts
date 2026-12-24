@@ -205,9 +205,14 @@ apiClient.interceptors.response.use(
       // Only use errData.message (user-facing from error.message in JSON);
       // skip error.response.data.message which contains diagnostic info
       // (route path + rayId).
+      // A 5xx with no JSON error body comes from the /api/proxy rewrite or a
+      // gateway, not from admin-api: the API is down or restarting.
+      const apiUnreachable = status >= 500 && !errData?.message;
       const errorMessage =
         errData?.message ||
-        "An error occurred";
+        (apiUnreachable
+          ? "The server is not responding. Please try again in a minute."
+          : "An error occurred");
 
       if (isEntitlementError) {
         const e = new Error(errorMessage) as Error & {

@@ -3,7 +3,7 @@
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { getToken } from "../api/axios";
+import { clearSessionState, getToken } from "../api/axios";
 import { useMe } from "../hooks/use-auth";
 import { appendUtmToUrl } from "../utils/utm";
 
@@ -26,8 +26,12 @@ export function AuthGuard({ children }: AuthGuardProps) {
   const { isLoading, error } = useMe();
 
   useEffect(() => {
-    // If no token, redirect to login immediately (preserve UTM params)
+    // If no token, redirect to login immediately (preserve UTM params).
+    // Clear the session first: the middleware lets /login through only when
+    // the admin_auth_token cookie is gone, so a cookie left without its
+    // localStorage token would otherwise bounce /login <-> /dashboard forever.
     if (!token) {
+      clearSessionState();
       const currentPath = (pathname ?? "/") + (typeof window !== "undefined" ? window.location.search : "");
       const loginUrl = appendUtmToUrl(`/login?callbackUrl=${encodeURIComponent(currentPath)}`);
       router.replace(loginUrl);
@@ -36,6 +40,7 @@ export function AuthGuard({ children }: AuthGuardProps) {
 
     // If there's an error fetching user (e.g., token expired), redirect to login
     if (error) {
+      clearSessionState();
       const currentPath = (pathname ?? "/") + (typeof window !== "undefined" ? window.location.search : "");
       const loginUrl = appendUtmToUrl(`/login?callbackUrl=${encodeURIComponent(currentPath)}`);
       router.replace(loginUrl);
