@@ -24,6 +24,8 @@ ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH CI=true TZ=UTC NEXT_TELEMETRY_DISABLED=1
 RUN corepack enable
 WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# Vendored tarballs used as file: dependencies (xlsx); `pnpm fetch` needs them.
+COPY vendor ./vendor
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm fetch
 COPY . .
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
