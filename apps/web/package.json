@@ -43,7 +43,7 @@
     "framer-motion": "^11.0.3",
     "hls.js": "^1.6.15",
     "html-to-image": "^1.11.13",
-    "jspdf": "^2.5.2",
+    "jspdf": "^4.2.1",
     "katex": "^0.16.37",
     "libphonenumber-js": "^1.12.40",
     "lucide-react": "^0.469.0",
