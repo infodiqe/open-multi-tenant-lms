@@ -70,6 +70,8 @@ const PREVIEW_ID = "lms-math-preview";
 // TinyMCE (GPL build) script. Point NEXT_PUBLIC_TINYMCE_SCRIPT_SRC at a
 // self-hosted copy (e.g. "/tinymce/tinymce.min.js" copied from the `tinymce`
 // npm package into the app's public folder) to avoid the public CDN.
+// Declared locally: this package has no Node types; Next inlines the literal.
+declare const process: { env: Record<string, string | undefined> };
 const TINYMCE_SCRIPT_SRC =
   process.env.NEXT_PUBLIC_TINYMCE_SCRIPT_SRC ||
   "https://cdn.jsdelivr.net/npm/tinymce@8/tinymce.min.js";

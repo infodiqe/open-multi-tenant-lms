@@ -93,7 +93,7 @@ function SingleThumbnailSection({
   onFileUpload?: (file: File) => Promise<{ key: string; url: string }>;
   error: string | null;
   setError: (v: string | null) => void;
-  fileInputRef: React.RefObject<HTMLInputElement>;
+  fileInputRef: React.RefObject<HTMLInputElement | null>;
   onGenerateWithAI?: () => void;
   isGeneratingAI?: boolean;
 }) {

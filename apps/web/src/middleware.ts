@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-import { RESERVED_SUBDOMAINS, ROOT_DOMAIN } from "./src/lib/brand";
+import { RESERVED_SUBDOMAINS, ROOT_DOMAIN } from "./lib/brand";
 
 /**
  * Tenant resolution for the learner storefront.

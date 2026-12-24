@@ -7,7 +7,7 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-3b82f6?style=flat"></a>
   <img alt="Node.js 22 LTS" src="https://img.shields.io/badge/node-22_LTS-339933?style=flat&logo=nodedotjs&logoColor=white">
   <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat&logo=typescript&logoColor=white">
-  <img alt="Next.js 14" src="https://img.shields.io/badge/Next.js-14-000000?style=flat&logo=nextdotjs&logoColor=white">
+  <img alt="Next.js 15" src="https://img.shields.io/badge/Next.js-15-000000?style=flat&logo=nextdotjs&logoColor=white">
   <img alt="Express 5" src="https://img.shields.io/badge/Express-5-000000?style=flat&logo=express&logoColor=white">
   <img alt="PostgreSQL 16" src="https://img.shields.io/badge/PostgreSQL-16-4169e1?style=flat&logo=postgresql&logoColor=white">
   <img alt="Redis 7" src="https://img.shields.io/badge/Redis-7-dc382d?style=flat&logo=redis&logoColor=white">
@@ -250,7 +250,7 @@ signed webhook, with verify-payment as an idempotent fallback
 | Jobs | BullMQ on Redis: fulfilment, notifications, AI generation, bulk imports, email events and recurring sweeps |
 | Data | PostgreSQL 16 (with a search materialized view), Redis 7, S3 for files |
 | Schema | `packages/db/prisma/schema.prisma` for types only (Prisma never touches a database), plain SQL migrations with a checksummed runner |
-| Apps | Next.js 14, React 18, TanStack Query, Zustand, Tailwind, Radix UI, hls.js |
+| Apps | Next.js 15, React 19, TanStack Query, Zustand, Tailwind, Radix UI, hls.js |
 | Shared packages | UI kit, section registry and themes, page, course, book, LMS and certificate templates, shared types and money helpers |
 | Providers | Stripe, Razorpay, euron-video-system, Amazon SES, any OpenAI-compatible AI endpoint |
 | Infra | Docker Compose, Floci (local AWS emulator), provider stubs, Terraform: ECS Fargate, ALB, CloudFront, RDS, ElastiCache, SES, SNS, SQS, KMS, Secrets Manager, WAF |

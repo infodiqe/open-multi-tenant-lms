@@ -116,7 +116,7 @@ sequenceDiagram
   B->>B: TenantThemeProvider writes #tenant-theme-vars, loads fonts
 ```
 
-1. **Tenant.** [`apps/web/middleware.ts`](../../apps/web/middleware.ts) classifies the host
+1. **Tenant.** [`apps/web/src/middleware.ts`](../../apps/web/src/middleware.ts) classifies the host
    (`root`, `subdomain` of `NEXT_PUBLIC_ROOT_DOMAIN`, or `custom`), asks learner-api
    `GET /tenant/info` with `X-Tenant-Host`, caches the answer for 60 seconds, rewrites to
    `/404` when no tenant matches, and forwards `x-tenant-host`, `x-tenant-id` and

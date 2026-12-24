@@ -39,7 +39,7 @@ interface UseHlsPlayerResult {
 }
 
 export function useHlsPlayer(
-  videoRef: RefObject<HTMLVideoElement>,
+  videoRef: RefObject<HTMLVideoElement | null>,
   source: PlayerSource | null
 ): UseHlsPlayerResult {
   const [hls, setHls] = useState<Hls | null>(null);

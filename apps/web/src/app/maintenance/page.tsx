@@ -7,8 +7,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function MaintenancePage() {
-  const headersList = headers();
+export default async function MaintenancePage() {
+  const headersList = await headers();
   const tenantName = headersList.get("x-tenant-name");
   const tenantStatus = headersList.get("x-tenant-status");
 

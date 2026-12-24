@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
  * tabs away or scrolls the panel out of view.
  */
 export function useActivePolling<T extends HTMLElement = HTMLElement>(): {
-  ref: React.RefObject<T>;
+  ref: React.RefObject<T | null>;
   isActive: boolean;
 } {
   const ref = useRef<T>(null);

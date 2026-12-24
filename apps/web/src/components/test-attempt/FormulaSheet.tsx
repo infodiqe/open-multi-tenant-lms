@@ -235,7 +235,7 @@ function FigureCell({
   figure: Figure,
   formulas,
 }: {
-  figure: () => JSX.Element;
+  figure: () => React.JSX.Element;
   formulas: string[];
 }) {
   return (
