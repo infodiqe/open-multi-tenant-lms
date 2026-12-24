@@ -4,7 +4,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { createTenant, short, type Tenant } from "./support/fixtures";
+import { createTenant, type Tenant } from "./support/fixtures";
 import { startStack, type Stack } from "./support/stack";
 
 let stack: Stack;
