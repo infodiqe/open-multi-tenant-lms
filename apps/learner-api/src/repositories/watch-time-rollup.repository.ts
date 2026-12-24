@@ -22,6 +22,25 @@ interface TenantToRollup {
 const DEFAULT_INITIAL_WATERMARK = new Date(0); // 1970, covers all history first run
 
 /**
+ * Lecture length in seconds, from lectures.duration. The column is free text and
+ * the admin stores clock strings ("34:00", "1:02:03"), so a plain ::numeric cast
+ * threw "invalid input syntax" and failed the whole tenant's rollup (F-35).
+ * Accepts seconds ("90"), mm:ss and hh:mm:ss; anything else is NULL, which the
+ * queries treat as "length unknown".
+ */
+export const LECTURE_DURATION_SECONDS = sql`(
+  CASE
+    WHEN l.duration ~ '^[0-9]+(\\.[0-9]+)?$' THEN l.duration::numeric
+    WHEN l.duration ~ '^[0-9]+:[0-5][0-9]$'
+      THEN split_part(l.duration, ':', 1)::numeric * 60 + split_part(l.duration, ':', 2)::numeric
+    WHEN l.duration ~ '^[0-9]+:[0-5][0-9]:[0-5][0-9]$'
+      THEN split_part(l.duration, ':', 1)::numeric * 3600
+         + split_part(l.duration, ':', 2)::numeric * 60
+         + split_part(l.duration, ':', 3)::numeric
+  END
+)`;
+
+/**
  * Find tenants whose lecture_watch_sessions have advanced since their last
  * watermark. Bootstraps a watch_time_rollup_state row for any tenant that has
  * sessions but no state row.
@@ -94,8 +113,8 @@ export async function rollupTenant(tenantId: string, watermark: Date): Promise<v
       COALESCE(
         AVG(
           CASE
-            WHEN COALESCE(NULLIF(l.duration, '')::numeric, 0) > 0 THEN
-              LEAST(1.0, GREATEST(0.0, s.end_position::numeric / NULLIF(l.duration, '')::numeric))
+            WHEN COALESCE(${LECTURE_DURATION_SECONDS}, 0) > 0 THEN
+              LEAST(1.0, GREATEST(0.0, s.end_position::numeric / ${LECTURE_DURATION_SECONDS}))
             ELSE 0
           END
         ),
@@ -158,8 +177,8 @@ export async function rollupTenant(tenantId: string, watermark: Date): Promise<v
         s.lecture_id,
         LEAST(9, GREATEST(0,
           CASE
-            WHEN COALESCE(NULLIF(l.duration, '')::numeric, 0) > 0
-              THEN floor((s.end_position::numeric / NULLIF(l.duration, '')::numeric) * 10)::int
+            WHEN COALESCE(${LECTURE_DURATION_SECONDS}, 0) > 0
+              THEN floor((s.end_position::numeric / ${LECTURE_DURATION_SECONDS}) * 10)::int
             ELSE 0
           END
         )) AS bucket_index,
