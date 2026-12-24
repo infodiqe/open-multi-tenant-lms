@@ -19,7 +19,7 @@ needs that do not exist yet) are **G-xx**, listed in
 | --- | --- | --- | --- | --- | --- |
 | F-01 | Critical | Web | Next.js 14.1.0 has a middleware-bypass vulnerability | 0 | Fixed in `fix/p0-06-nextjs-15` (Next 15.5.31), not merged |
 | F-02 | High | Auth | Session tokens in `localStorage` in all three apps | 0 | Open |
-| F-03 | High | Auth | One-time codes from `Math.random()`, stored in plain text | 0 | Open |
+| F-03 | High | Auth | One-time codes from `Math.random()`, stored in plain text | 0 | Fixed in `fix/a-01-otp-codes`, not merged |
 | F-04 | High | Tenancy | learner-api trusts the client's `X-Tenant-Host`; unbounded tenant cache | 0 | Open |
 | F-05 | High | Video | EVS videos are not tenant-scoped: any tenant can list and attach any video | 0 | Open |
 | F-06 | High | Payments | Refunds are not handled; learners keep access | 0 | Open |

@@ -24,6 +24,7 @@ Statuses: `In progress`, `Done, not merged`, `Merged`, `Blocked (reason)`.
 | P0-12 | F-33 review | Done, not merged | `fix/p0-12-web-middleware-hardening` | 24 Dec 2026 | Strips client `x-tenant-*` headers, 2s lookup timeout, forwards tenant name/status. 4 middleware tests fail on the old code |
 | P0-13 | F-32 review | Done, not merged | `fix/p0-13-vendor-xlsx` | 24 Dec 2026 | xlsx tarball vendored (sha512 in lockfile); admin build fixed for clean installs (unzipper S3 import). Full Docker build of all images passes |
 | P0-14 | F-32 review | Done, not merged | `ci/p0-14-blocking-audit` | 24 Dec 2026 | Audit job blocking (old step swallowed the exit code); zod 3 guard fails on a planted offender. actionlint clean |
+| A-01 | F-03 | Done, not merged | `fix/a-01-otp-codes` | 24 Dec 2026 | 13 integration tests (11 fail on the old code, incl. the parallel-guess race) + unit tests; full integration suite 85/85; typecheck, lint, tests green; live: code emailed, stored as 64-hex HMAC, wrong 400, right 200, replay 400. Admin-api path covered by integration tests only |
 
 Merge order: docs, P0-04, P0-06 (contains P0-01), P0-07, P0-10, P0-11, P0-12, P0-13, P0-14, P0-09, P0-02, P0-03, P0-05. A trial merge of all of them (branch `local/phase0-all`) had no conflicts, installed with a frozen lockfile and passed 41/41 typecheck, lint and test tasks. P0-10 and P0-11 are stacked on P0-07 (P0-11 also on P0-10). After P0-07 merges, make the CI audit job blocking at `--audit-level=critical`; raise it to `high` once P0-10 merges (it passes at `high` on that branch).
 
