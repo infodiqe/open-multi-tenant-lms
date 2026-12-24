@@ -16,14 +16,15 @@ tests; updates [findings.md](findings.md) and, if the gap is listed there,
 
 | Ticket | Findings | Work | Done when |
 | --- | --- | --- | --- |
-| P0-01 | F-01 | Upgrade `next` in web, admin and console to the same 14.2.x release (14.2.35 or later). Dedupe the lockfile. Strip `x-middleware-subrequest` at the edge until deployed | `pnpm why next` shows one version; builds and storefront smoke test pass |
-| P0-02 | F-16 | Constant-time comparison for `INTERNAL_API_KEY` in [internal.route.ts](../../apps/learner-api/src/routes/internal.route.ts) | Unit test covers match, mismatch and length mismatch |
-| P0-03 | F-14 | Strip `platform_commission_*` from tenant gateway connection input | Test: tenant update leaves commission unchanged |
-| P0-04 | F-20 | Enable `security.yml` and `docker.yml` from [workflows-full](../../.github/workflows-full); make them required | Both run green on `main` |
-| P0-05 | F-07 | Require `webhook_secret` on gateway connection save; remove the `key_secret` fallback in [webhook.service.ts](../../apps/learner-api/src/services/webhook.service.ts); dedupe on the gateway event id | Tests: save without secret fails; replayed event ignored |
-| P0-06 | F-31 | Upgrade web, admin and console to Next.js 15.5.28 or later (React 19 for App Router). Until then, disable the image optimiser or block `/_next/image` at the edge | `pnpm audit --prod` lists no `next` advisories; builds and smoke test pass |
+| P0-01 | F-01 | **Done in `fix/p0-01-nextjs-upgrade`, superseded by P0-06.** Upgrade `next` in web, admin and console to the same 14.2.x release (14.2.35 or later). Dedupe the lockfile. Strip `x-middleware-subrequest` at the edge until deployed | `pnpm why next` shows one version; builds and storefront smoke test pass |
+| P0-02 | F-16 | **Done in `fix/p0-02-internal-key-constant-time`, not merged.** Constant-time comparison for `INTERNAL_API_KEY` in [internal.route.ts](../../apps/learner-api/src/routes/internal.route.ts) | Unit test covers match, mismatch and length mismatch |
+| P0-03 | F-14 | **Done in `fix/p0-03-tenant-commission-fields`, not merged.** Strip `platform_commission_*` from tenant gateway connection input | Test: tenant update leaves commission unchanged |
+| P0-04 | F-20 | **Done in `ci/p0-04-security-and-image-workflows`, not merged.** Enable `security.yml` and `docker.yml` from [workflows-full](../../.github/workflows-full); make them required | Both run green on `main` |
+| P0-05 | F-07 | **Done in `fix/p0-05-mandatory-webhook-secret`, not merged.** Require `webhook_secret` on gateway connection save; remove the `key_secret` fallback in [webhook.service.ts](../../apps/learner-api/src/services/webhook.service.ts); dedupe on the gateway event id | Tests: save without secret fails; replayed event ignored |
+| P0-06 | F-31 | **Done in `fix/p0-06-nextjs-15` (15.5.31), not merged.** Upgrade web, admin and console to Next.js 15.5.28 or later (React 19 for App Router). Until then, disable the image optimiser or block `/_next/image` at the edge | `pnpm audit --prod` lists no `next` advisories; builds and smoke test pass |
 | P0-07 | F-32 | Upgrade or replace vulnerable production dependencies, request-path ones first; then make the audit job blocking | `pnpm audit --prod --audit-level=high` passes in CI |
-| P0-08 | F-33 | Move web and admin `middleware.ts` into `src/` so they are compiled; test every redirect and tenant-host path | Build lists `ƒ Middleware`; admin `/dashboard` without a cookie redirects to `/login` |
+| P0-08 | F-33 | **Done in `fix/p0-06-nextjs-15`, not merged.** Move web and admin `middleware.ts` into `src/` so they are compiled; test every redirect and tenant-host path | Build lists `ƒ Middleware`; admin `/dashboard` without a cookie redirects to `/login` |
+| P0-09 | F-34 | Only follow same-site paths from `callbackUrl` after admin sign-in; one shared helper for both call sites | Unit test: `https://example.org` and `//example.org` both land on `/dashboard` |
 
 ## Track A: auth and tenancy (2 engineers)
 

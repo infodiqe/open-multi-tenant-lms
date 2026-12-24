@@ -17,7 +17,7 @@ needs that do not exist yet) are **G-xx**, listed in
 
 | ID | Severity | Area | Finding | Phase | Status |
 | --- | --- | --- | --- | --- | --- |
-| F-01 | Critical | Web | Next.js 14.1.0 has a middleware-bypass vulnerability | 0 | Partly fixed: `fix/p0-01-nextjs-upgrade` (see F-31) |
+| F-01 | Critical | Web | Next.js 14.1.0 has a middleware-bypass vulnerability | 0 | Fixed in `fix/p0-06-nextjs-15` (Next 15.5.31), not merged |
 | F-02 | High | Auth | Session tokens in `localStorage` in all three apps | 0 | Open |
 | F-03 | High | Auth | One-time codes from `Math.random()`, stored in plain text | 0 | Open |
 | F-04 | High | Tenancy | learner-api trusts the client's `X-Tenant-Host`; unbounded tenant cache | 0 | Open |
@@ -47,9 +47,10 @@ needs that do not exist yet) are **G-xx**, listed in
 | F-28 | Low | Auth | Bootstrap operator password is never forced to change | 1 | Open |
 | F-29 | Low | UI | `hover:bg-accent` unreadable under vivid tenant colours | 1 | Open |
 | F-30 | Low | Code health | Files over 3,000 lines; helpers duplicated across APIs | Ongoing | Open |
-| F-31 | Critical | Web | Next.js 14 is past end of life: 14.2.35 still has critical advisories, including unauthenticated RCE in image optimisation | 0 | Open |
-| F-33 | High | Web | `middleware.ts` in web and admin is never compiled, so neither middleware runs | 0 | Open |
+| F-31 | Critical | Web | Next.js 14 is past end of life: 14.2.35 still has critical advisories, including unauthenticated RCE in image optimisation | 0 | Fixed in `fix/p0-06-nextjs-15`, not merged |
+| F-33 | High | Web | `middleware.ts` in web and admin is never compiled, so neither middleware runs | 0 | Fixed in `fix/p0-06-nextjs-15`, not merged |
 | F-32 | High | Dependencies | Critical and high advisories in production dependencies (jsPDF, xmldom, xlsx, sharp and others) | 0–1 | Open |
+| F-34 | Medium | Auth | Admin sign-in follows any `callbackUrl`, including other sites (open redirect) | 0 | Open |
 
 ## Critical
 
@@ -372,6 +373,19 @@ Found 23 December 2026 while running the stack locally.
 - **Fix:** Learner data export and deletion requests, verifiable parental consent for
   minors, retention schedules and a consent record. Estimate 2–3 weeks. Main obligations
   apply from about May 2027.
+
+### F-34 Admin sign-in follows any `callbackUrl` (open redirect)
+
+- **Where:** [apps/admin/src/app/(auth)/login/page.tsx](../../apps/admin/src/app/(auth)/login/page.tsx) and
+  [apps/admin/src/lib/hooks/use-auth.ts](../../apps/admin/src/lib/hooks/use-auth.ts) decode `callbackUrl` and pass it
+  to the router without checking it. A link such as `/login?callbackUrl=https://example.org`
+  sends a tenant admin to another site straight after a real sign-in, which suits phishing.
+- **Found:** 24 Dec 2026, while testing the middleware fix (F-33), which now sends every
+  signed-out admin request through `/login?callbackUrl=...`.
+- **Fix:** accept only paths that start with a single `/` (not `//` or `/\`); otherwise use
+  `/dashboard`. Share one helper between the two call sites and add a unit test.
+- **Verify:** `callbackUrl=https://example.org` and `callbackUrl=//example.org` both land on
+  `/dashboard`.
 
 ## Low
 
