@@ -28,3 +28,34 @@ test("resolved tenant: real values replace spoofed", async () => {
   assert.equal(fwd(res,"x-tenant-id"),"t1"); assert.equal(fwd(res,"x-tenant-status"),"SUSPENDED");
   assert.equal(decodeURIComponent(fwd(res,"x-tenant-name")!),"Acme Ünï");
 });
+
+const reqPath = (path: string, host: string, extra: Record<string, string> = {}) =>
+  new NextRequest(`http://${host}${path}`, { headers: { host, ...extra } });
+
+test("tenant-aware files go through tenant resolution (F-11)", async () => {
+  for (const path of ["/sitemap.xml", "/robots.txt", "/llms.txt"]) {
+    const res = await middleware(
+      reqPath(path, "localhost:3620", { "x-tenant-id": "victim", "x-tenant-host": "victim.lvh.me", "x-forwarded-host": "evil.example" }),
+    );
+    assert.equal(fwd(res, "x-tenant-id"), null, `${path}: forged x-tenant-id must be stripped`);
+    assert.equal(fwd(res, "x-tenant-host"), "localhost:3620", `${path}: x-tenant-host comes from Host`);
+  }
+});
+
+test("other files with an extension are still skipped", async () => {
+  const res = await middleware(reqPath("/logo.png", "localhost:3620", { "x-tenant-id": "victim" }));
+  assert.equal(res.headers.get("x-middleware-next"), "1");
+});
+
+test("pages are marked Vary: Host", async () => {
+  const res = await middleware(reqPath("/courses", "localhost:3620"));
+  assert.match(res.headers.get("vary") ?? "", /host/i);
+});
+
+test("pickTenantHost ignores forwarded-host headers", async () => {
+  const { pickTenantHost } = await import("../src/lib/tenant-host");
+  const h: Record<string, string> = { "x-forwarded-host": "evil.example", "x-original-host": "evil.example", host: "real.lvh.me" };
+  assert.equal(pickTenantHost((n) => h[n] ?? null), "real.lvh.me");
+  assert.equal(pickTenantHost((n) => ({ ...h, "x-tenant-host": "set-by-middleware.lvh.me" })[n] ?? null), "set-by-middleware.lvh.me");
+  assert.equal(pickTenantHost(() => null), "");
+});

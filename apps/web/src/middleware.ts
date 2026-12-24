@@ -48,6 +48,9 @@ const API_URL = (
   "http://localhost:5096/api/v1"
 ).replace(/\/$/, "");
 
+/** Generated per tenant from the request host; they must go through tenant resolution. */
+const TENANT_FILES = ["/sitemap.xml", "/robots.txt", "/llms.txt"];
+
 /** Strip the port and lowercase. */
 function bareHost(host: string): string {
   return host.split(":")[0].toLowerCase();
@@ -111,6 +114,7 @@ async function lookupTenant(host: string): Promise<TenantInfo | null | undefined
 }
 
 export async function middleware(request: NextRequest) {
+  // The request's own Host only; forwarded-host style headers are client-controlled.
   const hostname = request.headers.get("host") || "";
   const pathname = request.nextUrl.pathname;
 
@@ -128,12 +132,13 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // Skip static files, API routes, and Next.js internals
+  // Skip static files, API routes, and Next.js internals. The tenant-aware files
+  // (TENANT_FILES) still need tenant resolution: they are built per tenant and cached.
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api") ||
     pathname.startsWith("/static") ||
-    pathname.includes(".") // files with extensions
+    (pathname.includes(".") && !TENANT_FILES.includes(pathname)) // files with extensions
   ) {
     return NextResponse.next();
   }
@@ -168,11 +173,14 @@ export async function middleware(request: NextRequest) {
     if (hostKind.kind === "custom") requestHeaders.set("x-tenant-domain", bareHost(hostname));
   }
 
-  return NextResponse.next({
+  const response = NextResponse.next({
     request: {
       headers: requestHeaders,
     },
   });
+  // Whatever a CDN stores for this page belongs to this host only.
+  response.headers.append("Vary", "Host");
+  return response;
 }
 
 export const config = {
@@ -185,5 +193,9 @@ export const config = {
      * - public folder
      */
     "/((?!_next/static|_next/image|favicon.ico|.*\\..*|api).*)",
+    // Files with an extension are skipped above, except these.
+    "/sitemap.xml",
+    "/robots.txt",
+    "/llms.txt",
   ],
 };
