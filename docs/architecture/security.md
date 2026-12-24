@@ -225,7 +225,6 @@ Grouped by area. Each is a real behaviour of the current code.
 
 - One `CREDENTIALS_ENCRYPTION_KEY` for every tenant, with no key id, no rotation and no
   envelope encryption. `openSecret` accepts unprefixed values as plaintext.
-- `INTERNAL_API_KEY` is compared with `!==`, not in constant time.
 
 **Storefront rendering**
 

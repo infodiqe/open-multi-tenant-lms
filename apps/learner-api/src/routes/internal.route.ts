@@ -4,6 +4,7 @@ import config from "../config";
 import { issueTestRewards } from "../controllers/internal.controller";
 import { UnauthorizedError } from "../errors/unauthorized.error";
 import { asyncHandler } from "../utils/asynchandler";
+import { safeCompareSecret } from "../utils/safe-compare";
 
 /**
  * Server-to-server routes for the other platform APIs (e.g. admin-api). There is
@@ -14,7 +15,7 @@ const internalRouter: Router = Router();
 
 const requireInternalKey = (req: Request, _res: Response, next: NextFunction) => {
   const provided = String(req.headers["x-internal-key"] ?? "");
-  if (!config.INTERNAL_API_KEY || provided !== config.INTERNAL_API_KEY) {
+  if (!safeCompareSecret(provided, config.INTERNAL_API_KEY)) {
     throw new UnauthorizedError("Invalid internal key");
   }
   next();
