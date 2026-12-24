@@ -23,7 +23,7 @@ export function AuthGuard({ children }: AuthGuardProps) {
   const token = getToken();
 
   // Fetch user data if token exists
-  const { isLoading, error } = useMe();
+  const { isLoading, error, refetch, isFetching } = useMe();
 
   useEffect(() => {
     // If no token, redirect to login immediately (preserve UTM params).
@@ -38,17 +38,13 @@ export function AuthGuard({ children }: AuthGuardProps) {
       return;
     }
 
-    // If there's an error fetching user (e.g., token expired), redirect to login
-    if (error) {
-      clearSessionState();
-      const currentPath = (pathname ?? "/") + (typeof window !== "undefined" ? window.location.search : "");
-      const loginUrl = appendUtmToUrl(`/login?callbackUrl=${encodeURIComponent(currentPath)}`);
-      router.replace(loginUrl);
-      return;
-    }
+    // A /me error is NOT a sign-out. A 401 is already handled by the axios
+    // response interceptor (it clears the session and redirects to /login), so
+    // anything that reaches here is a network failure or a 5xx, e.g. admin-api
+    // restarting. Keep the session and let the user retry (see below).
 
     // If not loading and we have a token, we're good
-    if (!isLoading) {
+    if (!isLoading && !error) {
       setIsChecking(false);
     }
   }, [token, isLoading, error, pathname, router]);
@@ -61,6 +57,26 @@ export function AuthGuard({ children }: AuthGuardProps) {
   // wizard hits exactly this: it switches the selected tenant immediately
   // after the backend creates one, which used to flicker isLoading=true
   // and unmount the wizard mid-build.
+  if (error && token) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="flex max-w-sm flex-col items-center gap-4 text-center">
+          <p className="text-sm text-muted-foreground">
+            {error instanceof Error ? error.message : "Could not load your account."} You are still signed in.
+          </p>
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            disabled={isFetching}
+            className="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
+          >
+            {isFetching ? "Retrying..." : "Try again"}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (isChecking) {
     return (
       <div className="flex min-h-screen items-center justify-center">
