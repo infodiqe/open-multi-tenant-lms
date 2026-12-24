@@ -2,8 +2,8 @@
 # package (the six apps, the shared packages and the provider stubs), the generated
 # database types against the schema, the API integration tests on Postgres 16 + Redis 7
 # (migrated and seeded first), the sanitization scan, and Terraform formatting and
-# validation. Image builds, tflint, checkov, gitleaks and the end-to-end run live in
-# .github/workflows-full/: enable them in your fork.
+# validation. gitleaks, CodeQL and pnpm audit run in security.yml, and the image builds
+# in docker.yml. tflint, checkov and the end-to-end run live in .github/workflows-full/.
 name: checks
 
 on:
