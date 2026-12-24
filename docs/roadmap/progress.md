@@ -21,17 +21,23 @@ Statuses: `In progress`, `Done, not merged`, `Merged`, `Blocked (reason)`.
 | P0-09 | F-34 | Done, not merged | `fix/p0-09-admin-auth-redirects` | 24 Dec 2026 | Browser test `e2e/tests/05-sign-in-redirects.spec.ts` (4/4) |
 | P0-10 | F-32 (zod) | Done, not merged | `fix/p0-10-zod-4` | 24 Dec 2026 | Typecheck, lint, tests (40 tasks); coupon and member forms accept/reject identically under zod 3 and 4; `pnpm audit --prod --audit-level=high` exits 0 (one documented exception: imgly) |
 | P0-11 | F-35 | Done, not merged | `fix/p0-11-watch-time-rollup` | 24 Dec 2026 | New integration test fails on old code with the production error; integration suite 72/72; demo durations convert |
+| P0-12 | F-33 review | Done, not merged | `fix/p0-12-web-middleware-hardening` | 24 Dec 2026 | Strips client `x-tenant-*` headers, 2s lookup timeout, forwards tenant name/status. 4 middleware tests fail on the old code |
+| P0-13 | F-32 review | Done, not merged | `fix/p0-13-vendor-xlsx` | 24 Dec 2026 | xlsx tarball vendored (sha512 in lockfile); admin build fixed for clean installs (unzipper S3 import). Full Docker build of all images passes |
+| P0-14 | F-32 review | Done, not merged | `ci/p0-14-blocking-audit` | 24 Dec 2026 | Audit job blocking (old step swallowed the exit code); zod 3 guard fails on a planted offender. actionlint clean |
 
-Merge order: docs, P0-04, P0-06 (contains P0-01), P0-07, P0-10, P0-11, P0-09, P0-02, P0-03, P0-05. P0-10 and P0-11 are stacked on P0-07 (P0-11 also on P0-10). After P0-07 merges, make the CI audit job blocking at `--audit-level=critical`; raise it to `high` once P0-10 merges (it passes at `high` on that branch).
+Merge order: docs, P0-04, P0-06 (contains P0-01), P0-07, P0-10, P0-11, P0-12, P0-13, P0-14, P0-09, P0-02, P0-03, P0-05. A trial merge of all of them (branch `local/phase0-all`) had no conflicts, installed with a frozen lockfile and passed 41/41 typecheck, lint and test tasks. P0-10 and P0-11 are stacked on P0-07 (P0-11 also on P0-10). After P0-07 merges, make the CI audit job blocking at `--audit-level=critical`; raise it to `high` once P0-10 merges (it passes at `high` on that branch).
 
 ## Not yet run
 
-- The full `make e2e` suite (only the sign-in tests ran) since the Next.js 15 / React 19
-  upgrade.
-- The new GitHub workflows (P0-04), because nothing has been pushed.
+- The new GitHub workflows, because nothing has been pushed (actionlint is clean).
+- The four axe accessibility e2e tests skip themselves; the other 12 e2e tests pass on the rebuilt stack.
+- A manual click-through of PDF export (certificates, bulk PDF, analytics) and Excel import/export in the admin app, after the jsPDF 4 / react-to-pdf 3 / unzipper changes.
+- `scripts/audit-gateway-webhook-secrets.ts` against the real production database (P0-05 makes the webhook secret mandatory; tenants without one can no longer take payments). The admin UI does not yet show `webhook_secret_configured`.
+- Known and open: F-02 (admin session token in browser storage; the admin middleware only checks that a cookie exists). Track A.
 
 ## Log
 
+- **24 Dec 2026 (review):** Reviewed all Phase 0 work and fixed what was found: P0-09 guard no longer signs out on a network/5xx error; P0-12 storefront middleware hardening; P0-05 `webhook_secret_configured` flag plus audit script; P0-13 vendored xlsx and an admin Docker build break found by a clean build (unzipper 0.12 imports `@aws-sdk/client-s3`); P0-14 blocking audit. Full local stack rebuilt from the merged branches; e2e 12 passed, 4 skipped.
 - **24 Dec 2026:** P0-06 and P0-08 (Next.js 15.5.31, React 19, middleware compiled). QA
   reported a `/login` and `/dashboard` redirect loop caused by the newly active admin middleware;
   fixed in P0-09 with the open redirect F-34. Added AGENTS.md and this log. Started P0-07.
