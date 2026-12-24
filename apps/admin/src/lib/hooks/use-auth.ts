@@ -13,6 +13,7 @@ import { clearSessionState, getToken, setToken } from "../api/axios";
 import { useAuthStore } from "../stores/auth-store";
 import { useTenantStore } from "../stores/tenant-store";
 import type { LoginRequest, SignupRequest, UserProfile } from "../types/auth";
+import { safeCallbackPath } from "../utils/safe-redirect";
 import { appendUtmToUrl } from "../utils/utm";
 import { useOnboardingQuizStore } from "@/stores/onboarding-quiz-store";
 
@@ -51,7 +52,7 @@ export const useLogin = () => {
       // Get callback URL from query params, default to dashboard
       // Preserve UTM params in the redirect so tracking persists post-login
       const callbackUrl = searchParams?.get("callbackUrl");
-      const redirectTo = callbackUrl ? decodeURIComponent(callbackUrl) : "/dashboard";
+      const redirectTo = safeCallbackPath(callbackUrl);
 
       // Redirect to callback URL or dashboard with UTM params
       router.push(appendUtmToUrl(redirectTo));

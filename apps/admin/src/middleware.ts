@@ -50,7 +50,7 @@ export function middleware(request: NextRequest) {
   // If route requires auth and no token, redirect to login with callback
   if (!isPublicRoute && !token) {
     const loginUrl = new URL("/login", request.url);
-    loginUrl.searchParams.set("callbackUrl", encodeURIComponent(pathname + request.nextUrl.search));
+    loginUrl.searchParams.set("callbackUrl", pathname + request.nextUrl.search);
 
     // Preserve UTM/tracking params through the redirect so they aren't lost
     const trackingKeys = [
