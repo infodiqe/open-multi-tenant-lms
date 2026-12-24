@@ -34,7 +34,7 @@ needs that do not exist yet) are **G-xx**, listed in
 | F-15 | High | Operations | No error tracking or tracing | 0 | Open |
 | F-16 | Medium | Keys | `INTERNAL_API_KEY` compared with `!==` | 0 | Fixed in `fix/p0-02-internal-key-constant-time`, not merged |
 | F-17 | Medium | Web | Tenant HTML rendered without sanitising | 0 | Fixed in `fix/a-07-sanitise-tenant-html`, not merged |
-| F-18 | Medium | Auth | Sign-in rate limiters count in process memory | 0 | Open |
+| F-18 | Medium | Auth | Sign-in rate limiters count in process memory | 0 | Fixed in `fix/a-06-redis-signin-limits`, not merged |
 | F-19 | Medium | Operations | `/health` does not check the database or Redis | 0 | Open |
 | F-20 | Medium | CI | Security, image and end-to-end workflows are parked | 0 | Partly fixed: `ci/p0-04-security-and-image-workflows` (security and image workflows; end-to-end still parked) |
 | F-21 | Medium | Payments | Stripe orders stuck in `PAYMENT_PENDING` are never reconciled | 1 | Open |
@@ -330,6 +330,7 @@ Found 23 December 2026 while running the stack locally.
 - **Where:** console-api and admin-api limiters are in memory; learner-api falls back to
   memory when Redis is down ([apps/learner-api/src/routes/auth.route.ts:80](../../apps/learner-api/src/routes/auth.route.ts#L80)).
 - **Fix:** Redis-backed limiters everywhere. Fail closed for sign-in when Redis is down.
+- **Status:** Fixed in `fix/a-06-redis-signin-limits` (not merged). Shared Lua INCR+PEXPIRE limiter in all three APIs; 429 with `Retry-After`; 503 when Redis is down (1s timeout, 5s circuit). Behaviour change: a Redis outage now blocks sign-in by design.
 
 ### F-19 `/health` does not check dependencies
 
