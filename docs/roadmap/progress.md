@@ -17,9 +17,9 @@ Statuses: `In progress`, `Done, not merged`, `Merged`, `Blocked (reason)`.
 | P0-05 | F-07 | Done, not merged | `fix/p0-05-mandatory-webhook-secret` | Dec 2026 | Unit tests fail without the fix; live: connection without secret rejected |
 | P0-06 | F-31, F-01 | Done, not merged | `fix/p0-06-nextjs-15` | 24 Dec 2026 | Typecheck, lint, unit tests, builds; `next` gone from the audit; local stack smoke test |
 | P0-07 | F-32 | Done, not merged (zod split to P0-10) | `fix/p0-07-dependency-advisories` | 24 Dec 2026 | Audit: critical 3 to 0, high 42 to 1 (zod). Typecheck, lint, unit tests, builds, integration tests 71/71, library runtime checks |
-| P0-10 | F-32 (zod) | Open | | | |
 | P0-08 | F-33 | Done, not merged (in P0-06 branch) | `fix/p0-06-nextjs-15` | 24 Dec 2026 | Builds list `ƒ Middleware`; live redirects checked |
 | P0-09 | F-34 | Done, not merged | `fix/p0-09-admin-auth-redirects` | 24 Dec 2026 | Browser test `e2e/tests/05-sign-in-redirects.spec.ts` (4/4) |
+| P0-10 | F-32 (zod) | Open | | | |
 
 Merge order: docs, P0-04, P0-06 (contains P0-01), P0-07, P0-09, P0-02, P0-03, P0-05. After P0-07 merges, make the CI audit job blocking at `--audit-level=critical`; raise it to `high` once P0-10 merges.
 
