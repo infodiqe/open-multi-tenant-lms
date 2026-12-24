@@ -20,14 +20,14 @@ needs that do not exist yet) are **G-xx**, listed in
 | F-01 | Critical | Web | Next.js 14.1.0 has a middleware-bypass vulnerability | 0 | Fixed in `fix/p0-06-nextjs-15` (Next 15.5.31), not merged |
 | F-02 | High | Auth | Session tokens in `localStorage` in all three apps | 0 | Open |
 | F-03 | High | Auth | One-time codes from `Math.random()`, stored in plain text | 0 | Fixed in `fix/a-01-otp-codes`, not merged |
-| F-04 | High | Tenancy | learner-api trusts the client's `X-Tenant-Host`; unbounded tenant cache | 0 | Open |
+| F-04 | High | Tenancy | learner-api trusts the client's `X-Tenant-Host`; unbounded tenant cache | 0 | Fixed in `fix/a-02-tenant-resolution`, not merged |
 | F-05 | High | Video | EVS videos are not tenant-scoped: any tenant can list and attach any video | 0 | Open |
 | F-06 | High | Payments | Refunds are not handled; learners keep access | 0 | Open |
 | F-07 | High | Payments | Razorpay webhooks fall back to `key_secret` | 0 | Fixed in `fix/p0-05-mandatory-webhook-secret`, not merged |
 | F-08 | High | Reliability | No transactional outbox; side effects lost on crash | 0 | Open |
 | F-09 | High | Tenancy | Several admin routes skip `requireActiveTenant` | 0 | Open |
 | F-10 | High | Auth | Sign-out does not revoke tokens; no second factor | 0 | Open |
-| F-11 | High | Web | Storefront server rendering trusts client host headers | 0 | Open |
+| F-11 | High | Web | Storefront server rendering trusts client host headers | 0 | Fixed in `fix/a-02-tenant-resolution`, not merged |
 | F-12 | High | Payments | GST invoicing is not per tenant; IGST constant; no credit notes | 1 | Open |
 | F-13 | High | Keys | One `CREDENTIALS_ENCRYPTION_KEY` for all tenants, no rotation | 1 | Open |
 | F-14 | High | Payments | Tenants can write `platform_commission_*` | 0 | Fixed in `fix/p0-03-tenant-commission-fields`, not merged |
@@ -169,6 +169,7 @@ Found 23 December 2026 while running the stack locally.
   [architecture-improvements.md §2](architecture-improvements.md#2-tenant-resolution).
 - **Verify:** A request with a forged header resolves to the host's tenant, or is rejected.
   A load test with random hosts keeps memory flat.
+- **Decision (A-02):** `X-Tenant-Host` is not HMAC-signed. About 40 browser call sites send it and a browser cannot hold a secret, so signing only the server path would protect nothing. What protects tenants is that learner tokens are bound to the resolved tenant (`auth.middleware.ts`). The header now only selects a tenant, only when the request's own `Host` is not a tenant host, and must be a valid host name. Mobile's signed tenant claim moves to A-03 (sessions). Not solved: a client that invents many *valid-looking* hosts still costs one database lookup each; rate-limit that at the edge.
 
 ### F-05 EVS videos are not tenant-scoped
 
@@ -252,6 +253,7 @@ Found 23 December 2026 while running the stack locally.
 - **Fix:** Derive the host only from the trusted edge (Cloudflare or the ALB), include it in
   the cache key, and drop `x-forwarded-host` from the fallback.
 - **Verify:** A request with a mismatched `x-forwarded-host` renders the `Host` tenant.
+- **Found while fixing:** `sitemap.xml`, `robots.txt` and `llms.txt` skipped the middleware (their path has a dot), so a client could set `x-tenant-id` and `x-forwarded-host` and shape output that `llms.txt` caches publicly for an hour. They now go through tenant resolution.
 
 ### F-12 GST invoicing is not per tenant
 

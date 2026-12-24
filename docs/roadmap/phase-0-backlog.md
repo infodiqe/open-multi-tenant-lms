@@ -33,7 +33,7 @@ tests; updates [findings.md](findings.md) and, if the gap is listed there,
 | Ticket | Findings | Work | Done when |
 | --- | --- | --- | --- |
 | A-01 | F-03 (done in `fix/a-01-otp-codes`, not merged) | `crypto.randomInt` codes, stored as HMAC with a pepper, attempt caps, delete on use. Migration to hash or expire existing rows | No plaintext codes in `tenant_otp_codes`; lockout test passes |
-| A-02 | F-04, F-11 | Tenant resolution per [architecture-improvements.md §2](architecture-improvements.md#2-tenant-resolution): trusted `Host`, signed `X-Tenant-Host` from the storefront server, bounded LRU cache. Drop `x-forwarded-host` fallback in the storefront | Forged header test passes; random-host load test keeps memory flat |
+| A-02 | F-04, F-11 (done in `fix/a-02-tenant-resolution`, not merged; X-Tenant-Host not signed, see F-04) | Tenant resolution per [architecture-improvements.md §2](architecture-improvements.md#2-tenant-resolution): trusted `Host`, signed `X-Tenant-Host` from the storefront server, bounded LRU cache. Drop `x-forwarded-host` fallback in the storefront | Forged header test passes; random-host load test keeps memory flat |
 | A-03 | F-02, F-10 | Write the sessions ADR. Build cookie sessions with refresh rotation and server-side revocation behind a flag, web first, then admin and console | Sign-out revokes; refresh reuse revokes the family; works on subdomain and custom domain |
 | A-04 | F-10 | TOTP for operators (required) and tenant staff (optional per tenant) | Operator sign-in requires a second factor |
 | A-05 | F-09 | `requireActiveTenant` on every tenant-scoped admin router; split public tenant lookups onto a read-only router | Router enumeration test; suspended tenant gets 403 on writes |
