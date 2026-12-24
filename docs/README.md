@@ -15,6 +15,7 @@ and variable named here is in the code.
 | Understand the design | [architecture/HLD.md](architecture/HLD.md) |
 | Put it on AWS | [guides/deploy-aws.md](guides/deploy-aws.md) |
 | Know what is not safe yet | [architecture/security.md](architecture/security.md#known-gaps) |
+| Join the launch work: plan, findings, Phase 0 tickets | [roadmap/README.md](roadmap/README.md) |
 
 ## Architecture
 
