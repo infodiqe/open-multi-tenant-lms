@@ -66,7 +66,7 @@ The demo tenants exist. `make demo FORCE=1` deletes them and their data and rebu
   corporate resolvers drop answers that point at private addresses (DNS rebinding
   protection). Check with `dig northwind.lvh.me`; if it fails, use another resolver or add
   `127.0.0.1 northwind.lvh.me` to `/etc/hosts`.
-- The storefront shows its 404 page: `apps/web/middleware.ts` asked learner-api
+- The storefront shows its 404 page: `apps/web/src/middleware.ts` asked learner-api
   `GET /tenant/info` with `X-Tenant-Host` and got no tenant. Check the slug
   (`tenants.slug`), that the tenant is not `CANCELLED`, and that the subdomain is not in
   `RESERVED_SUBDOMAINS`. Lookups are cached for 60 seconds (in both the web middleware and

@@ -8,11 +8,12 @@ export const metadata: Metadata = {
   description: "Set a new password for your account.",
 };
 
-export default async function ResetPasswordPage({
-  params,
-}: {
-  params: { token: string };
-}) {
+export default async function ResetPasswordPage(
+  props: {
+    params: Promise<{ token: string }>;
+  }
+) {
+  const params = await props.params;
   const pageConfig = await getTemplateForRequest("home");
   const criticalThemeCss = pageConfig?.theme ? getCriticalThemeCss(pageConfig.theme) : "";
 

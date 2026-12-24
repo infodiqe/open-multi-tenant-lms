@@ -11,9 +11,7 @@ const nextConfig = {
   // Self-contained server bundle for the container image; traced from the
   // repo root so workspace packages are included.
   output: 'standalone',
-  experimental: {
-    outputFileTracingRoot: path.join(__dirname, '../..'),
-  },
+  outputFileTracingRoot: path.join(__dirname, '../..'),
   eslint: {
     dirs: ['src'],
   },

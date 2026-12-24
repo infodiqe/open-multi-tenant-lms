@@ -28,7 +28,8 @@ export interface MathFieldHandle {
   focus: () => void;
 }
 
-declare global {
+// React 19 reads intrinsic elements from React.JSX, not the global JSX namespace.
+declare module "react" {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace JSX {
     interface IntrinsicElements {

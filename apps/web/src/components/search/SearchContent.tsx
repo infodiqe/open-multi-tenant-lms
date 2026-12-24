@@ -38,7 +38,7 @@ export function SearchContent() {
 
   // ----- Debounced search input -----
   const [localQuery, setLocalQuery] = useState(filters.q ?? "");
-  const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+  const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Auto-focus the search input on mount

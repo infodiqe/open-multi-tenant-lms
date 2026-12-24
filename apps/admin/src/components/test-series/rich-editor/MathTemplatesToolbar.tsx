@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import type { MathFieldHandle } from "./MathField";
 
 interface MathTemplatesToolbarProps {
-  mathfieldRef: RefObject<MathFieldHandle>;
+  mathfieldRef: RefObject<MathFieldHandle | null>;
   className?: string;
 }
 

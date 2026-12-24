@@ -14,9 +14,7 @@ const nextConfig = {
   // Self-contained server bundle for container images. Tracing starts at the
   // monorepo root so workspace packages are copied into the standalone output.
   output: "standalone",
-  experimental: {
-    outputFileTracingRoot: path.join(__dirname, "../.."),
-  },
+  outputFileTracingRoot: path.join(__dirname, "../.."),
   webpack: (config, { isServer, webpack }) => {
     // Polyfill Promise.withResolvers for Node.js < 22. pdfjs-dist (via react-pdf)
     // calls it at module load time; the PDF reader on /book-reader/:slug pulls

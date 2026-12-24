@@ -24,7 +24,7 @@ export interface PlaybackState {
  * volume/duration/ended) update the rest.
  */
 export function usePlaybackState(
-  videoRef: RefObject<HTMLVideoElement>
+  videoRef: RefObject<HTMLVideoElement | null>
 ): PlaybackState {
   const [state, setState] = useState<PlaybackState>({
     currentTime: 0,
