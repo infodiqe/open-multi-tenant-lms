@@ -3,6 +3,7 @@ import { db } from "../db/connection";
 import type { order_type } from "../db/enums";
 import { order_status } from "../db/enums";
 import { InternalServerError } from "../errors/internal-server.error";
+import type { DbExecutor } from "./outbox.repository";
 
 export interface CreateOrderInput {
   tenant_id: string;
@@ -324,9 +325,11 @@ export async function updateOrderToPaid(
   tenantId: string,
   orderId: string,
   gatewayPaymentId: string,
-  gatewaySignature: string | null
+  gatewaySignature: string | null,
+  // Pass a transaction handle to mark paid atomically with its outbox row (ADR 0009).
+  executor: DbExecutor = db
 ): Promise<void> {
-  await db
+  await executor
     .updateTable("payment_orders")
     .set({
       gateway_payment_id: gatewayPaymentId,
@@ -343,9 +346,10 @@ export async function updateOrderToPaid(
 export async function updateOrderToFailed(
   tenantId: string,
   orderId: string,
-  failureReason: string
+  failureReason: string,
+  executor: DbExecutor = db
 ): Promise<void> {
-  await db
+  await executor
     .updateTable("payment_orders")
     .set({
       status: order_status.FAILED,

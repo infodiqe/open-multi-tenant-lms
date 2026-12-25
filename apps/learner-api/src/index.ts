@@ -14,6 +14,7 @@ import config, { assertProductionConfig } from "./config";
 import { waitForDBConnection } from "./db/connection";
 import { closeRedisClient } from "./lib/redis";
 import { startWebhookFulfillmentWorker, stopWebhookFulfillmentWorker } from "./queues/webhook-fulfillment.worker";
+import { startOutboxDispatcher, stopOutboxDispatcher } from "./queues/outbox-dispatcher.worker";
 import { startNotificationWorker, stopNotificationWorker } from "./queues/notification.worker";
 import {
   startCacheBusSubscriber,
@@ -119,8 +120,10 @@ const startWorker = async () => {
       logger.warn("[startup] AWS_SES_ACCESS_KEY or AWS_SES_SECRET_KEY is empty, email notifications will fail");
     }
 
-    // Start background workers
+    // Start background workers. The outbox dispatcher publishes rows that writers
+    // committed with their business change (ADR 0009); the fulfilment worker runs them.
     startWebhookFulfillmentWorker();
+    startOutboxDispatcher();
     startNotificationWorker();
     // Subscribe to cross-backend cache-bust channel so tenant config changes
     // from console-api / admin-api propagate immediately to this worker's
@@ -192,6 +195,7 @@ const startWorker = async () => {
     const shutdown = async (signal: string) => {
       await gracefulShutdown(server, signal);
       await stopWebhookFulfillmentWorker();
+      stopOutboxDispatcher();
       await stopNotificationWorker();
       await stopCacheBusSubscriber();
       await stopSubscriptionLifecycleWorker();

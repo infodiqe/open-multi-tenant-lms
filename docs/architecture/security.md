@@ -214,8 +214,9 @@ Grouped by area. Each is a real behaviour of the current code.
   handled, the order stays `PAID` and the learner keeps access until staff revoke it by hand
   through the member revoke routes (`DELETE /api/v1/tenant/members/:memberId/enrollments/:enrollmentId`
   and the book, batch and test series equivalents, `members.update`).
-- There is no outbox between recording a webhook and queuing fulfillment. Full list:
-  [payments-and-currency.md](payments-and-currency.md#8-gaps).
+- Order fulfilment now goes through the transactional outbox (ADR 0009): the webhook
+  records the event, marks the order paid and writes the `order.paid` row in one
+  transaction. Receipt emails and usage counters still enqueue directly (B-02).
 - Stripe learner subscriptions are not implemented, and Stripe orders stuck in
   `PAYMENT_PENDING` have no reconciliation.
 
@@ -252,8 +253,8 @@ Grouped by area. Each is a real behaviour of the current code.
 
 **Operations**
 
-- No transactional outbox anywhere; side effects after a commit (queue jobs, emails, usage
-  consumption) can be lost on a crash.
+- Order fulfilment side effects are on the transactional outbox (ADR 0009). Emails and
+  usage consumption still enqueue after commit and can be lost on a crash (B-02).
 - The `bootstrap-operator` script prints a one-time password but nothing forces a change at
   first sign-in.
 

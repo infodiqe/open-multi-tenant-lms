@@ -32,3 +32,18 @@ export async function queueWebhookFulfillment(data: WebhookFulfillmentJob) {
     jobId: `webhook-fulfill-${data.orderId}-${data.eventId}`,
   });
 }
+
+/**
+ * Publish a fulfilment job recorded in the outbox (ADR 0009). The outbox row id is
+ * the job id, so a dispatcher that crashes after publishing but before stamping the
+ * row republishes the same job instead of a second one. BullMQ dedupes on jobId and
+ * the worker is idempotent on the fulfilled flag, giving an effective exactly-once run.
+ */
+export async function publishWebhookFulfillment(data: WebhookFulfillmentJob, outboxId: string) {
+  await webhookFulfillmentQueue.add("fulfill", data, { jobId: outboxId });
+}
+
+/** The queue itself, for tests and operational inspection. */
+export function getWebhookFulfillmentQueue() {
+  return webhookFulfillmentQueue;
+}

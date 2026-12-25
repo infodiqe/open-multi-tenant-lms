@@ -2,7 +2,8 @@ import { order_status } from "../db/enums";
 import * as ordersRepo from "../repositories/orders.repository";
 import * as webhookEventsRepo from "../repositories/payment-webhook-events.repository";
 import { resolveConnectionById, getAdapter } from "./payment/gateway.factory";
-import { queueWebhookFulfillment } from "../queues/webhook-fulfillment.queue";
+import { db } from "../db/connection";
+import { insertOrderPaidOutboxEvent } from "../repositories/outbox.repository";
 import { chargeMatchesOrder } from "./payment/order-match";
 import { BadRequestError } from "../errors/bad-request.error";
 import { NotFoundError } from "../errors/not-found.error";
@@ -29,10 +30,12 @@ export async function verifyAndFulfillOrder(
     return { status: "PAID", fulfilled: true };
   }
 
-  // PAID but not yet fulfilled, queue fulfillment
+  // PAID but not yet fulfilled: record the fulfilment job in the outbox (ADR 0009).
+  // The per-order idempotency key means this is a no-op if the webhook already
+  // recorded one; the dispatcher publishes any unpublished row.
   if (order.status === order_status.PAID) {
-    logger.info(`[payment-verification] Order ${orderId} is PAID but not fulfilled, queueing fulfillment`);
-    await queueWebhookFulfillment({
+    logger.info(`[payment-verification] Order ${orderId} is PAID but not fulfilled, recording fulfilment in outbox`);
+    await insertOrderPaidOutboxEvent(db, {
       tenantId,
       orderId: order.id,
       eventId: `fallback-${order.id}`,
@@ -75,29 +78,29 @@ export async function verifyAndFulfillOrder(
       if (capturedPayment) {
         logger.info(`[payment-verification] Found captured payment ${capturedPayment.id} for order ${orderId}`);
 
-        // Mark PAID
-        await ordersRepo.updateOrderToPaid(tenantId, order.id, capturedPayment.id, null);
-
-        // Insert idempotent webhook event
+        // Mark PAID, record the fallback event and write the outbox row in one
+        // transaction (ADR 0009), so the fulfilment job cannot be lost between them.
         const fallbackEventId = `fallback-${order.id}`;
-        await webhookEventsRepo.insertEventIfNew(
-          tenantId,
-          connection.connection_id,
-          connection.provider_name,
-          "payment.captured",
-          fallbackEventId,
-          { source: "verification_fallback", payment_id: capturedPayment.id }
-        );
-
-        // Queue fulfillment
-        await queueWebhookFulfillment({
-          tenantId,
-          orderId: order.id,
-          eventId: fallbackEventId,
-          paymentId: capturedPayment.id,
-          eventType: "payment.captured",
-          orderType: order.order_type,
-          source: "VERIFICATION_FALLBACK",
+        await db.transaction().execute(async (trx) => {
+          await ordersRepo.updateOrderToPaid(tenantId, order.id, capturedPayment.id, null, trx);
+          await webhookEventsRepo.insertEventIfNew(
+            tenantId,
+            connection.connection_id,
+            connection.provider_name,
+            "payment.captured",
+            fallbackEventId,
+            { source: "verification_fallback", payment_id: capturedPayment.id },
+            trx
+          );
+          await insertOrderPaidOutboxEvent(trx, {
+            tenantId,
+            orderId: order.id,
+            eventId: fallbackEventId,
+            paymentId: capturedPayment.id,
+            eventType: "payment.captured",
+            orderType: order.order_type,
+            source: "VERIFICATION_FALLBACK",
+          });
         });
 
         return { status: "PAID", fulfilled: false };

@@ -6,7 +6,8 @@ import { order_status } from "../db/enums";
 import * as ordersRepo from "../repositories/orders.repository";
 import * as webhookEventsRepo from "../repositories/payment-webhook-events.repository";
 import tenantUserSubscriptionsRepo from "../repositories/tenant-user-subscriptions.repository";
-import { queueWebhookFulfillment } from "../queues/webhook-fulfillment.queue";
+import { db } from "../db/connection";
+import { insertOrderPaidOutboxEvent } from "../repositories/outbox.repository";
 import { chargeMatchesOrder } from "./payment/order-match";
 import userSubscriptionService from "./user-subscription.service";
 import logger from "../utils/logger";
@@ -119,9 +120,10 @@ export async function handleRazorpayWebhook(
     return { ok: false, error: "Order has no gateway connection" };
   }
 
-  const connection = await resolveConnectionById(order.gateway_connection_id);
+  const gatewayConnectionId = order.gateway_connection_id;
+  const connection = await resolveConnectionById(gatewayConnectionId);
   if (!connection) {
-    logger.warn(`[webhook] Rejected: no gateway connection for tenant=${order.tenant_id} order=${order.id} connection=${order.gateway_connection_id}`);
+    logger.warn(`[webhook] Rejected: no gateway connection for tenant=${order.tenant_id} order=${order.id} connection=${gatewayConnectionId}`);
     return { ok: false, error: "No gateway connection" };
   }
 
@@ -138,27 +140,35 @@ export async function handleRazorpayWebhook(
     return { ok: false, error: "Invalid signature" };
   }
 
-  const insertedId = await webhookEventsRepo.insertEventIfNew(
-    order.tenant_id,
-    order.gateway_connection_id,
-    "RAZORPAY",
-    eventType,
-    eventId,
-    payload
-  );
+  // Check if fulfillment was already completed (by a previous webhook delivery)
+  const orderMeta =
+    eventType === "payment.captured" ? await ordersRepo.getOrderMetadata(order.tenant_id, order.id) : null;
 
-  if (!insertedId) {
-    logger.info(`[webhook] Duplicate event=${sanitizeForLog(eventId)} for order=${sanitizeForLog(order.id)}`);
-    return { ok: true, duplicate: true };
-  }
+  // One transaction (ADR 0009): record the event, mark the order paid and write the
+  // order.paid outbox row together. A crash anywhere inside rolls all three back, so
+  // Razorpay's retry is processed afresh instead of being deduped against a lost job.
+  // The outbox dispatcher publishes the row to the fulfilment queue after commit.
+  const outcome = await db.transaction().execute(async (trx) => {
+    const insertedId = await webhookEventsRepo.insertEventIfNew(
+      order.tenant_id,
+      gatewayConnectionId,
+      "RAZORPAY",
+      eventType,
+      eventId,
+      payload,
+      trx
+    );
+    if (!insertedId) return "duplicate" as const;
 
-  if (eventType === "payment.captured") {
-    // Check if fulfillment was already completed (by a previous webhook delivery)
-    const orderMeta = await ordersRepo.getOrderMetadata(order.tenant_id, order.id);
+    if (eventType !== "payment.captured") {
+      await webhookEventsRepo.markProcessed(eventId, order.tenant_id, trx);
+      return "recorded" as const;
+    }
+
     if (orderMeta?.fulfilled === true) {
       logger.info(`[webhook] Order ${order.id} already fulfilled, skipping`);
-      await webhookEventsRepo.markProcessed(eventId, order.tenant_id);
-      return { ok: true };
+      await webhookEventsRepo.markProcessed(eventId, order.tenant_id, trx);
+      return "recorded" as const;
     }
 
     // A valid signature proves Razorpay sent this, not that it paid this order
@@ -169,18 +179,17 @@ export async function handleRazorpayWebhook(
         `[webhook] Charge mismatch for order=${order.id} tenant=${order.tenant_id}: captured ` +
           `${paymentEntity?.amount ?? "none"} ${paymentEntity?.currency ?? "none"}, order ${order.total_amount} ${order.currency}; left unpaid`
       );
-      await webhookEventsRepo.markProcessed(eventId, order.tenant_id);
-      return { ok: true };
+      await webhookEventsRepo.markProcessed(eventId, order.tenant_id, trx);
+      return "recorded" as const;
     }
 
-    // Mark PAID if not already (fast, single UPDATE, stays in request cycle)
+    // Mark PAID if not already, in the same transaction as the outbox row.
     if (order.status !== order_status.PAID) {
-      await ordersRepo.updateOrderToPaid(order.tenant_id, order.id, paymentId ?? "", null);
+      await ordersRepo.updateOrderToPaid(order.tenant_id, order.id, paymentId ?? "", null, trx);
       logger.info(`[webhook] Order ${order.id} marked PAID`);
     }
 
-    // Queue fulfillment asynchronously to avoid webhook timeout
-    await queueWebhookFulfillment({
+    const outboxId = await insertOrderPaidOutboxEvent(trx, {
       tenantId: order.tenant_id,
       orderId: order.id,
       eventId,
@@ -189,9 +198,15 @@ export async function handleRazorpayWebhook(
       orderType: order.order_type,
       source: "WEBHOOK",
     });
-    logger.info(`[webhook] Queued fulfillment for order ${order.id}`);
-  } else {
-    await webhookEventsRepo.markProcessed(eventId, order.tenant_id);
+    logger.info(
+      `[webhook] Recorded order.paid outbox event ${outboxId ?? "(already recorded)"} for order ${order.id}; dispatcher will queue fulfillment`
+    );
+    return "recorded" as const;
+  });
+
+  if (outcome === "duplicate") {
+    logger.info(`[webhook] Duplicate event=${sanitizeForLog(eventId)} for order=${sanitizeForLog(order.id)}`);
+    return { ok: true, duplicate: true };
   }
 
   return { ok: true };
@@ -344,7 +359,8 @@ export async function handleStripeWebhook(
     return { ok: true };
   }
 
-  const connection = await resolveConnectionById(order.gateway_connection_id);
+  const gatewayConnectionId = order.gateway_connection_id;
+  const connection = await resolveConnectionById(gatewayConnectionId);
   if (!connection || connection.provider_name !== "STRIPE") {
     logger.warn(
       `[webhook:stripe] Rejected: connection mismatch for order=${order.id} provider=${connection?.provider_name ?? "none"}`
@@ -362,85 +378,98 @@ export async function handleStripeWebhook(
     return { ok: false, error: "Invalid signature" };
   }
 
-  const insertedId = await webhookEventsRepo.insertEventIfNew(
-    order.tenant_id,
-    order.gateway_connection_id,
-    "STRIPE",
-    parsed.event_type,
-    parsed.event_id,
-    parsed.payload
-  );
-  if (!insertedId) {
+  // One transaction (ADR 0009), as on the Razorpay path: event record, PAID update
+  // and the order.paid outbox row commit together or not at all.
+  const outcome = await db.transaction().execute(async (trx) => {
+    const insertedId = await webhookEventsRepo.insertEventIfNew(
+      order.tenant_id,
+      gatewayConnectionId,
+      "STRIPE",
+      parsed.event_type,
+      parsed.event_id,
+      parsed.payload,
+      trx
+    );
+    if (!insertedId) return "duplicate" as const;
+
+    if (isStripePaidEvent(parsed.event_type)) {
+      // checkout.session.completed also fires for delayed payment methods where no
+      // money has moved yet. "not unpaid" rather than "is paid" is Stripe's own
+      // guidance: a fully-discounted session settles as no_payment_required.
+      const paymentStatus = unverified.data?.object?.payment_status;
+      if (paymentStatus === "unpaid") {
+        logger.info(
+          `[webhook:stripe] Session ${sessionId} completed but still unpaid (delayed method); awaiting async_payment_succeeded`
+        );
+        await webhookEventsRepo.markProcessed(parsed.event_id, order.tenant_id, trx);
+        return "recorded" as const;
+      }
+
+      const orderMeta = await ordersRepo.getOrderMetadata(order.tenant_id, order.id);
+      if (orderMeta?.fulfilled === true) {
+        logger.info(`[webhook:stripe] Order ${order.id} already fulfilled, skipping`);
+        await webhookEventsRepo.markProcessed(parsed.event_id, order.tenant_id, trx);
+        return "recorded" as const;
+      }
+
+      // Same rule as Razorpay: the session must have charged exactly this order.
+      const session = unverified.data?.object;
+      if (!chargeMatchesOrder(order, session?.amount_total, session?.currency)) {
+        logger.error(
+          `[webhook:stripe] Charge mismatch for order=${order.id} tenant=${order.tenant_id}: session ` +
+            `${session?.amount_total ?? "none"} ${session?.currency ?? "none"}, order ${order.total_amount} ${order.currency}; left unpaid`
+        );
+        await webhookEventsRepo.markProcessed(parsed.event_id, order.tenant_id, trx);
+        return "recorded" as const;
+      }
+
+      const paymentIntent = unverified.data?.object?.payment_intent ?? "";
+      if (order.status !== order_status.PAID) {
+        await ordersRepo.updateOrderToPaid(order.tenant_id, order.id, paymentIntent, null, trx);
+        logger.info(`[webhook:stripe] Order ${order.id} marked PAID`);
+      }
+
+      const outboxId = await insertOrderPaidOutboxEvent(trx, {
+        tenantId: order.tenant_id,
+        orderId: order.id,
+        eventId: parsed.event_id,
+        paymentId: paymentIntent,
+        eventType: parsed.event_type,
+        orderType: order.order_type,
+        source: "WEBHOOK",
+      });
+      logger.info(
+        `[webhook:stripe] Recorded order.paid outbox event ${outboxId ?? "(already recorded)"} for order ${order.id}; dispatcher will queue fulfillment`
+      );
+      // The fulfilment worker stamps the event processed once it has run.
+      return "recorded" as const;
+    }
+
+    if (
+      parsed.event_type === "checkout.session.async_payment_failed" ||
+      parsed.event_type === "checkout.session.expired"
+    ) {
+      if (order.status === order_status.PAYMENT_PENDING || order.status === order_status.CREATED) {
+        await ordersRepo.updateOrderToFailed(
+          order.tenant_id,
+          order.id,
+          parsed.event_type === "checkout.session.expired"
+            ? "Stripe checkout session expired"
+            : "Stripe reported the payment failed",
+          trx
+        );
+        logger.info(`[webhook:stripe] Order ${order.id} marked FAILED`);
+      }
+    }
+
+    await webhookEventsRepo.markProcessed(parsed.event_id, order.tenant_id, trx);
+    return "recorded" as const;
+  });
+
+  if (outcome === "duplicate") {
     logger.info(`[webhook:stripe] Duplicate event=${parsed.event_id} for order=${order.id}`);
     return { ok: true, duplicate: true };
   }
 
-  if (isStripePaidEvent(parsed.event_type)) {
-    // checkout.session.completed also fires for delayed payment methods where no
-    // money has moved yet. "not unpaid" rather than "is paid" is Stripe's own
-    // guidance: a fully-discounted session settles as no_payment_required.
-    const paymentStatus = unverified.data?.object?.payment_status;
-    if (paymentStatus === "unpaid") {
-      logger.info(
-        `[webhook:stripe] Session ${sessionId} completed but still unpaid (delayed method); awaiting async_payment_succeeded`
-      );
-      await webhookEventsRepo.markProcessed(parsed.event_id, order.tenant_id);
-      return { ok: true };
-    }
-
-    const orderMeta = await ordersRepo.getOrderMetadata(order.tenant_id, order.id);
-    if (orderMeta?.fulfilled === true) {
-      logger.info(`[webhook:stripe] Order ${order.id} already fulfilled, skipping`);
-      await webhookEventsRepo.markProcessed(parsed.event_id, order.tenant_id);
-      return { ok: true };
-    }
-
-    // Same rule as Razorpay: the session must have charged exactly this order.
-    const session = unverified.data?.object;
-    if (!chargeMatchesOrder(order, session?.amount_total, session?.currency)) {
-      logger.error(
-        `[webhook:stripe] Charge mismatch for order=${order.id} tenant=${order.tenant_id}: session ` +
-          `${session?.amount_total ?? "none"} ${session?.currency ?? "none"}, order ${order.total_amount} ${order.currency}; left unpaid`
-      );
-      await webhookEventsRepo.markProcessed(parsed.event_id, order.tenant_id);
-      return { ok: true };
-    }
-
-    const paymentIntent = unverified.data?.object?.payment_intent ?? "";
-    if (order.status !== order_status.PAID) {
-      await ordersRepo.updateOrderToPaid(order.tenant_id, order.id, paymentIntent, null);
-      logger.info(`[webhook:stripe] Order ${order.id} marked PAID`);
-    }
-
-    await queueWebhookFulfillment({
-      tenantId: order.tenant_id,
-      orderId: order.id,
-      eventId: parsed.event_id,
-      paymentId: paymentIntent,
-      eventType: parsed.event_type,
-      orderType: order.order_type,
-      source: "WEBHOOK",
-    });
-    logger.info(`[webhook:stripe] Queued fulfillment for order ${order.id}`);
-    return { ok: true };
-  }
-
-  if (
-    parsed.event_type === "checkout.session.async_payment_failed" ||
-    parsed.event_type === "checkout.session.expired"
-  ) {
-    if (order.status === order_status.PAYMENT_PENDING || order.status === order_status.CREATED) {
-      await ordersRepo.updateOrderToFailed(
-        order.tenant_id,
-        order.id,
-        parsed.event_type === "checkout.session.expired"
-          ? "Stripe checkout session expired"
-          : "Stripe reported the payment failed"
-      );
-      logger.info(`[webhook:stripe] Order ${order.id} marked FAILED`);
-    }
-  }
-
-  await webhookEventsRepo.markProcessed(parsed.event_id, order.tenant_id);
   return { ok: true };
 }

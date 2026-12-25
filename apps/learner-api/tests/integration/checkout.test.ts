@@ -17,14 +17,21 @@ import { call, startStack, type Stack } from "../../../admin-api/tests/integrati
 
 let stack: Stack;
 let stopWorker: () => Promise<void>;
+let stopDispatcher: () => void;
 
 beforeAll(async () => {
   stack = await startStack();
+  // Both halves of the production path (index.ts): the outbox dispatcher publishes the
+  // webhook's order.paid row, the fulfilment worker runs the job (ADR 0009).
+  const dispatcher = await import("../../src/queues/outbox-dispatcher.worker");
+  dispatcher.startOutboxDispatcher();
+  stopDispatcher = dispatcher.stopOutboxDispatcher;
   const worker = await import("../../src/queues/webhook-fulfillment.worker");
   worker.startWebhookFulfillmentWorker();
   stopWorker = worker.stopWebhookFulfillmentWorker;
 });
 afterAll(async () => {
+  stopDispatcher?.();
   await stopWorker?.();
   await stack?.stop();
 });
