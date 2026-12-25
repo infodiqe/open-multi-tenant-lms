@@ -1,5 +1,6 @@
 "use client";
 
+import { sanitizeHtml } from "@open-mtlms/shared/sanitize";
 import {
   BookOpen,
   Globe,
@@ -592,7 +593,7 @@ export function MinimalTemplate({ className, onStartReading, onUnlock, onEpubUpl
                     className="prose prose-lg max-w-none leading-relaxed"
                     style={{ color: "hsl(var(--muted-foreground))" }}
                     dangerouslySetInnerHTML={{
-                      __html: bookData.description || "No description available",
+                      __html: sanitizeHtml(bookData.description || "No description available"),
                     }}
                   />
                 )}

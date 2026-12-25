@@ -4,7 +4,7 @@ import { type RefObject, useEffect } from "react";
 //  YouTube-style shortcuts; ignores typing contexts.
 
 interface Options {
-  videoRef: RefObject<HTMLVideoElement>;
+  videoRef: RefObject<HTMLVideoElement | null>;
   enabled: boolean;
   onToggleFullscreen: () => void;
   onToggleCaptions: () => void;

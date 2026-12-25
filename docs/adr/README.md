@@ -14,6 +14,7 @@ decided, and what it costs. The system as built is described in
 | [0005](0005-evs-for-video.md) | Video is delegated to euron-video-system (or an external URL); the LMS stores a reference, not media |
 | [0006](0006-floci-for-local-aws.md) | Floci emulates AWS locally and is provisioned by the production Terraform |
 | [0007](0007-byo-gateway-per-tenant.md) | Each tenant connects its own Stripe or Razorpay account; credentials are sealed at rest |
+| [0008](0008-tenant-owned-videos.md) | The LMS records which tenant owns each EVS video; list, attach, preview and playback check it |
 
 A new record takes the next number, uses the same headings (Status, Context, Decision,
 Consequences, Alternatives considered), and is never rewritten after it is accepted: a

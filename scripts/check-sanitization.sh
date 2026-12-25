@@ -82,10 +82,11 @@ check "Model provider key" '\b(AIza[0-9A-Za-z_-]{35}|gsk_[0-9A-Za-z]{40,}|hf_[0-
 # listed here go in the external denylist (--denylist).
 check "Internal hostname, bucket or resource" \
   '(\bes-(dev|prod)-[a-z0-9-]+|ap-south-1[:/][0-9]{12}|[0-9]{12}[:/][a-z0-9:/-]*ap-south-1|(^|[^0-9.])(13\.206|15\.252)\.|trycloudflare)'
-# The company sites appear only in the README family block and its brand cards.
+# The company sites appear only in the README family block, brand cards, and the
+# INFODIQE launch roadmap (competitive analysis against the public reference site).
 check "Company domain outside the README family block" \
   '([Ee]uron[ ._-]?[Ss]ystems\.|EURONSYSTEMS|euronsystems|[Ee]uron\.one)' \
-  '^(\./)?(README\.md|docs/assets/brand/[^:]+):'
+  '^(\./)?(README\.md|docs/assets/brand/[^:]+|docs/roadmap/[^:]+):'
 
 # House style: no em dashes in code, copy or docs (use a colon, comma or parentheses).
 check "Em dash" $'\xe2\x80\x94'
@@ -139,8 +140,9 @@ fi
 
 # House rule: the brand name appears only as part of the repository and organisation
 # names (euron-open-multi-tenant-lms, the euron-sde-team GitHub organisation), except
-# in the README (title and family block), LICENSE, package.json (description) and the
-# brand assets. Product strings say "Open LMS Cloud".
+# in the README (title and family block), LICENSE, package.json (description), the
+# brand assets, and docs/roadmap (INFODIQE competitive analysis and sibling OSS
+# adoption notes). Product strings say "Open LMS Cloud".
 brand_hits() {
   local raw
   if ((${#FILES[@]})); then
@@ -149,7 +151,7 @@ brand_hits() {
     raw="$(grep -rnIi "${EXCLUDES[@]}" -- 'euron' . 2>/dev/null || true)"
   fi
   [[ -z "$raw" ]] && return 0
-  raw="$(grep -vE '^(\./)?(README\.md|LICENSE|package\.json|docs/assets/brand/[^:]*|docs/assets/banner\.svg):' <<<"$raw" || true)"
+  raw="$(grep -vE '^(\./)?(README\.md|LICENSE|package\.json|docs/assets/brand/[^:]*|docs/assets/banner\.svg|docs/roadmap/[^:]*):' <<<"$raw" || true)"
   [[ -z "$raw" ]] && return 0
   # Drop the allowed names from the text after "file:line:", then keep lines still naming the brand.
   awk '{
@@ -158,6 +160,15 @@ brand_hits() {
     gsub(/euron-open-multi-tenant-lms/, "", txt)
     gsub(/euron-sde-team/, "", txt)
     gsub(/euron-video-system/, "", txt)
+    gsub(/euron-open-lms-mobile-application/, "", txt)
+    gsub(/euron-open-whatsapp-gateway/, "", txt)
+    gsub(/euron-open-email-engine/, "", txt)
+    gsub(/euron-open-supportdesk/, "", txt)
+    gsub(/euron-open-social-network/, "", txt)
+    gsub(/euron-open-codejudge/, "", txt)
+    gsub(/euron-open-ai-chat/, "", txt)
+    gsub(/euron-open-crm/, "", txt)
+    gsub(/euron-open-lms/, "", txt)
     if (tolower(txt) ~ /euron/) print $0
   }' <<<"$raw"
 }

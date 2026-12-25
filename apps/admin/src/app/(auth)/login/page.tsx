@@ -10,6 +10,7 @@ import { AuthPageLayout } from "@/components/auth/AuthPageLayout";
 import { getToken } from "@/lib/api/axios";
 import { useLogin, useMe } from "@/lib/hooks/use-auth";
 import { appendUtmToUrl } from "@/lib/utils/utm";
+import { safeCallbackPath } from "@/lib/utils/safe-redirect";
 
 function AuthForm() {
   const [email, setEmail] = useState("");
@@ -185,7 +186,7 @@ function LoginPageGuard({ children }: { children: React.ReactNode }) {
     if (data && !error) {
       // Valid session, redirect to dashboard (or callback URL), preserve UTM
       const callbackUrl = searchParams?.get("callbackUrl");
-      const redirectTo = callbackUrl ? decodeURIComponent(callbackUrl) : "/dashboard";
+      const redirectTo = safeCallbackPath(callbackUrl);
       router.replace(appendUtmToUrl(redirectTo));
     } else {
       // Token is invalid/expired: Axios interceptor already cleared session state on 401

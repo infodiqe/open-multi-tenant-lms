@@ -214,9 +214,7 @@ Grouped by area. Each is a real behaviour of the current code.
   handled, the order stays `PAID` and the learner keeps access until staff revoke it by hand
   through the member revoke routes (`DELETE /api/v1/tenant/members/:memberId/enrollments/:enrollmentId`
   and the book, batch and test series equivalents, `members.update`).
-- Razorpay webhooks fall back to `key_secret` when a connection has no `webhook_secret`, and
-  read the event id from the body with a time-based fallback. There is no outbox between
-  recording a webhook and queuing fulfillment. Full list:
+- There is no outbox between recording a webhook and queuing fulfillment. Full list:
   [payments-and-currency.md](payments-and-currency.md#8-gaps).
 - Stripe learner subscriptions are not implemented, and Stripe orders stuck in
   `PAYMENT_PENDING` have no reconciliation.
@@ -225,7 +223,6 @@ Grouped by area. Each is a real behaviour of the current code.
 
 - One `CREDENTIALS_ENCRYPTION_KEY` for every tenant, with no key id, no rotation and no
   envelope encryption. `openSecret` accepts unprefixed values as plaintext.
-- `INTERNAL_API_KEY` is compared with `!==`, not in constant time.
 
 **Storefront rendering**
 
@@ -245,7 +242,6 @@ Grouped by area. Each is a real behaviour of the current code.
   lookups (the storefront's tenant metadata and layout).
 - EVS videos are not tenant-scoped: one platform key, and the list and lookup endpoints do
   not filter by tenant ([video.md](video.md#7-gaps)).
-- Tenants can write `platform_commission_*` when they create or update a gateway connection.
 - `GET /api/v1/tenant/subscriptions/current`, `/renewal` and `/current/invoice-url` need only
   authentication, by design (every staff screen shows the subscription banner), so any staff
   member can read the platform subscription and its invoice link.

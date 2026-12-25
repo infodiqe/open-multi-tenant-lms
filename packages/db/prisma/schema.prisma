@@ -2733,6 +2733,34 @@ model tenant_org_details {
   @@index([tenant_id])
 }
 
+/// Which tenant owns each EVS video (ADR 0008, F-05). One owner per video.
+model tenant_videos {
+  id           String                @id
+  tenant_id    String
+  evs_video_id String                @unique
+  title        String?
+  status       tenant_video_status   @default(READY)
+  source       tenant_video_source
+  created_by   String?
+  created_at   DateTime              @default(now())
+  updated_at   DateTime              @default(now())
+
+  @@index([tenant_id, created_at])
+}
+
+enum tenant_video_status {
+  UPLOADING
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum tenant_video_source {
+  UPLOAD
+  BACKFILL
+  OPERATOR
+}
+
 model tenant_otp_codes {
   id         String   @id
   tenant_id  String

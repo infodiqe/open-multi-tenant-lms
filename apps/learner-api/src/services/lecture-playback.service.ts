@@ -1,6 +1,7 @@
 import config from "../config";
 import { NotFoundError } from "../errors/not-found.error";
 import { findLectureForPlayback } from "../repositories/courses.repository";
+import { db } from "../db/connection";
 import courseService from "./course.service";
 import { createPlaybackSession } from "./evs.client";
 
@@ -30,8 +31,24 @@ export function inferVideoProvider(videoKey: string): LecturePlayback["provider"
   return "EVS";
 }
 
+/**
+ * An EVS session is only minted for a video the lecture's own tenant owns
+ * (ADR 0008). Defence in depth: admin-api already refuses to attach someone
+ * else's video, this covers lectures attached before that check existed.
+ */
+async function assertTenantOwnsEvsVideo(tenantId: string, videoId: string): Promise<void> {
+  const row = await db
+    .selectFrom("tenant_videos")
+    .select("id")
+    .where("evs_video_id", "=", videoId)
+    .where("tenant_id", "=", tenantId)
+    .executeTakeFirst();
+  if (!row) throw new NotFoundError("This video is not available");
+}
+
 /** Build the playback payload for a video key and its (possibly unknown) provider. */
 export async function playbackForVideo(
+  tenantId: string,
   videoKey: string,
   provider: string | null | undefined,
   viewerId: string,
@@ -41,6 +58,7 @@ export async function playbackForVideo(
   if (EXTERNAL_PROVIDERS.has(resolved)) {
     return { provider: resolved as "HLS" | "MP4" | "YOUTUBE", url: videoKey };
   }
+  await assertTenantOwnsEvsVideo(tenantId, videoKey);
   const session = await createPlaybackSession(videoKey, { viewerId, ttlSeconds });
   return { provider: "EVS", ...session };
 }
@@ -64,7 +82,7 @@ class LecturePlaybackService {
     if (!lecture) throw new NotFoundError("Lecture not found");
     if (!lecture.video_key) throw new NotFoundError("This lecture has no video");
 
-    return playbackForVideo(lecture.video_key, lecture.video_provider, `${tenantId}:${memberId}`);
+    return playbackForVideo(tenantId, lecture.video_key, lecture.video_provider, `${tenantId}:${memberId}`);
   }
 }
 

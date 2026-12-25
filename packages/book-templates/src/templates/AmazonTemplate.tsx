@@ -1,5 +1,6 @@
 "use client";
 
+import { sanitizeHtml } from "@open-mtlms/shared/sanitize";
 import {
   Star,
   ShoppingCart,
@@ -605,7 +606,7 @@ export function AmazonTemplate({
                     )}
                     style={{ color: "hsl(var(--muted-foreground))" }}
                     dangerouslySetInnerHTML={{
-                      __html: bookData.description || "No description available",
+                      __html: sanitizeHtml(bookData.description || "No description available"),
                     }}
                   />
                   {bookData.description && bookData.description.length > 300 && (

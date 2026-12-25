@@ -6,6 +6,8 @@ export type Generated<T> =
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
 import type {
+  tenant_video_status,
+  tenant_video_source,
   addon_subscription_status,
   admin_user_status,
   assignment_content_type,
@@ -2121,6 +2123,17 @@ export type tenant_users = {
   signup_quiz_answers: unknown | null;
   preferred_locale: string | null;
 };
+export type tenant_videos = {
+  id: string;
+  tenant_id: string;
+  evs_video_id: string;
+  title: string | null;
+  status: Generated<tenant_video_status>;
+  source: tenant_video_source;
+  created_by: string | null;
+  created_at: Generated<Timestamp>;
+  updated_at: Generated<Timestamp>;
+};
 export type tenant_watch_time_daily = {
   tenant_id: string;
   date: Timestamp;
@@ -2684,6 +2697,7 @@ export type DB = {
   tenant_user_roles: tenant_user_roles;
   tenant_user_subscriptions: tenant_user_subscriptions;
   tenant_users: tenant_users;
+  tenant_videos: tenant_videos;
   tenant_watch_time_daily: tenant_watch_time_daily;
   tenants: tenants;
   test_attempt_answers: test_attempt_answers;

@@ -1,5 +1,6 @@
 "use client";
 
+import { sanitizeHtml } from "@open-mtlms/shared/sanitize";
 import { cn, Button, Input, Label, Switch, useToast } from "@open-mtlms/core";
 import {
   ContentLessonView,
@@ -240,7 +241,7 @@ function TextContentEditor({
     return content ? (
       <div
         className="prose prose-sm dark:prose-invert max-w-none rounded-lg bg-muted/50 p-4"
-        dangerouslySetInnerHTML={{ __html: content }}
+        dangerouslySetInnerHTML={{ __html: sanitizeHtml(content) }}
       />
     ) : (
       <p className="text-sm text-muted-foreground italic">No content added yet.</p>

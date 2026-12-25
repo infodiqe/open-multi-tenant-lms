@@ -67,9 +67,9 @@ Source: [`docs/diagrams/context.mmd`](../diagrams/context.mmd).
 
 | Tier | Who | Front end | API | Port (local) | Tenant comes from |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Operator staff | [`apps/console`](../../apps/console) (Next.js 14, React Query v3, React Context) | [`apps/console-api`](../../apps/console-api), `/api/v1/admin/*` | 3600, 5076 | None: the operator plane is platform-wide; tenant ids are path parameters |
-| 2 | Tenant staff | [`apps/admin`](../../apps/admin) (Next.js 14, TanStack Query v5, Zustand) | [`apps/admin-api`](../../apps/admin-api), `/api/v1/tenant/*` and `/api/v1/pages` | 3610, 5086 | The staff JWT plus the `X-Tenant-Id` header, checked against an active staff membership |
-| 3 | Learners | [`apps/web`](../../apps/web) (Next.js 14, TanStack Query v5, Zustand, `next-themes`) | [`apps/learner-api`](../../apps/learner-api), `/api/v1/*` | 3620, 5096 | The host name (`X-Tenant-Host` or `Host`): a subdomain of `ROOT_DOMAIN` or a verified custom domain |
+| 1 | Operator staff | [`apps/console`](../../apps/console) (Next.js 15, React Query v3, React Context) | [`apps/console-api`](../../apps/console-api), `/api/v1/admin/*` | 3600, 5076 | None: the operator plane is platform-wide; tenant ids are path parameters |
+| 2 | Tenant staff | [`apps/admin`](../../apps/admin) (Next.js 15, TanStack Query v5, Zustand) | [`apps/admin-api`](../../apps/admin-api), `/api/v1/tenant/*` and `/api/v1/pages` | 3610, 5086 | The staff JWT plus the `X-Tenant-Id` header, checked against an active staff membership |
+| 3 | Learners | [`apps/web`](../../apps/web) (Next.js 15, TanStack Query v5, Zustand, `next-themes`) | [`apps/learner-api`](../../apps/learner-api), `/api/v1/*` | 3620, 5096 | The host name (`X-Tenant-Host` or `Host`): a subdomain of `ROOT_DOMAIN` or a verified custom domain |
 
 All three APIs are Express 5 with Kysely over one PostgreSQL database
 ([`packages/db/prisma/schema.prisma`](../../packages/db/prisma/schema.prisma), 167 tables),

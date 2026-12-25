@@ -9,6 +9,9 @@ const DEV_APP_CONFIG_SALT = "open-lms-application-config-salt";
 
 const NODE_ENV = process.env.NODE_ENV || "development";
 
+// REDIS_URL (redis[s]://[user:password@]host:port[/db]) wins over REDIS_HOST/REDIS_PORT.
+const redisUrl = process.env.REDIS_URL ? new URL(process.env.REDIS_URL) : null;
+
 const config = {
   // Browser origins allowed to call the operator API (the console).
   CORS_ORIGINS: (process.env.CORS_ORIGINS || "http://localhost:3600")
@@ -58,6 +61,16 @@ const config = {
   AWS_SES_SECRET_KEY: process.env.AWS_SES_SECRET_KEY || "",
   SES_FROM_EMAIL: process.env.AWS_SES_FROM_EMAIL || process.env.SES_FROM_EMAIL || "noreply@example.com",
   SES_FROM_NAME: process.env.AWS_SES_FROM_NAME || process.env.SES_FROM_NAME || "Open LMS Cloud",
+
+  // Redis holds the sign-in rate-limit counters (shared by every worker and task).
+  REDIS_HOST: redisUrl?.hostname || (process.env.REDIS_HOST || "localhost"),
+  REDIS_PORT: redisUrl?.port || (process.env.REDIS_PORT || "6379"),
+  REDIS_USERNAME: redisUrl?.username ? decodeURIComponent(redisUrl.username) : "",
+  REDIS_TLS: redisUrl?.protocol === "rediss:" || process.env.REDIS_TLS === "true",
+  REDIS_PASSWORD: (redisUrl?.password ? decodeURIComponent(redisUrl.password) : "") || (process.env.REDIS_PASSWORD || ""),
+  REDIS_DB: Number(redisUrl?.pathname.replace(/^\//, "") || process.env.REDIS_DB || 0),
+  /** Key prefix; keep identical across the three APIs' deployments. */
+  CACHE_BUS_PREFIX: process.env.CACHE_BUS_PREFIX || "lms:",
 
   // Brute-force limits on operator login (per window).
   AUTH_RATE_LIMIT_WINDOW_MS: Number(process.env.AUTH_RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000),

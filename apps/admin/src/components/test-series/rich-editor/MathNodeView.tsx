@@ -1,5 +1,6 @@
 "use client";
 
+import { escapeHtml } from "@open-mtlms/shared/sanitize";
 import katex from "katex";
 import { NodeViewWrapper } from "@tiptap/react";
 import type { NodeViewProps } from "@tiptap/react";
@@ -32,7 +33,7 @@ export function MathNodeView({
         strict: false,
       });
     } catch {
-      return latex;
+      return escapeHtml(latex);
     }
   })();
 
@@ -54,6 +55,7 @@ export function MathNodeView({
       contentEditable={false}
     >
       {latex ? (
+        // eslint-disable-next-line no-restricted-syntax -- KaTeX output (trust is off); failures fall back to escaped text
         <span dangerouslySetInnerHTML={{ __html: html }} />
       ) : (
         <span>(empty equation, double-click to edit)</span>

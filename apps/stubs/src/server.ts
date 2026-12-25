@@ -54,6 +54,7 @@ const routes: Route[] = [
   ["POST", "/razorpay/pay", razorpayRoutes.pay],
 
   // EVS
+  ["GET", "/v1/videos/:id", evsRoutes.video],
   ["POST", "/v1/videos/:id/playback-sessions", evsRoutes.playbackSession],
   ["GET", "/evs/hls/sample/:file", evsRoutes.sample],
 

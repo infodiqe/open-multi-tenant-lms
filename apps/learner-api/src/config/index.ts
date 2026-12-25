@@ -36,6 +36,8 @@ const config = {
   // Proxy hops in front of the API: 1 behind the ALB, 0 when exposed directly.
   // Multiplies every sign-in, sign-up and OTP rate limit (1 = the defaults).
   AUTH_RATE_LIMIT_SCALE: Number(process.env.AUTH_RATE_LIMIT_SCALE || 1) || 1,
+  // Hard ceiling on cached tenant lookups (keys are client-chosen host names).
+  TENANT_CACHE_MAX_ENTRIES: Math.max(100, Number.parseInt(process.env.TENANT_CACHE_MAX_ENTRIES ?? "5000", 10) || 5000),
   TRUST_PROXY: Number.parseInt(process.env.TRUST_PROXY ?? "1", 10) || 0,
   NODE_ENV,
   isProduction: NODE_ENV === "production",
@@ -159,6 +161,8 @@ const config = {
   OTP_EXPIRY_MINUTES: process.env.OTP_EXPIRY_MINUTES ?? "15",
   OTP_MAX_ATTEMPTS: process.env.OTP_MAX_ATTEMPTS ?? "5",
   OTP_LENGTH: process.env.OTP_LENGTH ?? "6",
+  // Most codes one identifier may request per hour (caps total guesses).
+  OTP_MAX_SENDS_PER_HOUR: process.env.OTP_MAX_SENDS_PER_HOUR ?? "5",
 };
 
 export function assertProductionConfig(c: typeof config = config): void {

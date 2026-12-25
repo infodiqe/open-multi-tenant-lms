@@ -216,25 +216,25 @@ v1Router.use("/tenant/audit-logs", asyncHandler(requireActiveTenant), auditRoute
 // because nothing here left a row. Public-facing changes need attribution
 // more than any admin-screen edit, not less.
 v1Router.use("/pages", auditLog());
-v1Router.use("/pages", pagesRouter);
+v1Router.use("/pages", asyncHandler(requireActiveTenant), pagesRouter);
 
 // Routes (available internal routes for Button Generation Engine)
 v1Router.use("/routes", routesRouter);
 
 // Tenants routes (for tenant lookup)
-v1Router.use("/tenants", tenantsRouter);
+v1Router.use("/tenants", asyncHandler(requireActiveTenant), tenantsRouter);
 
 // Upload routes (for file/image uploads)
-v1Router.use("/upload", uploadRouter);
+v1Router.use("/upload", asyncHandler(requireActiveTenant), uploadRouter);
 
 // Certificate templates (selection & publish for tenant)
-v1Router.use("/tenant/certificate-templates", certificateTemplateRouter);
+v1Router.use("/tenant/certificate-templates", asyncHandler(requireActiveTenant), certificateTemplateRouter);
 
 // Certificate designer (drag-drop custom templates: CRUD + assets + default)
-v1Router.use("/tenant/certificate-designer", certificateDesignerRouter);
+v1Router.use("/tenant/certificate-designer", asyncHandler(requireActiveTenant), certificateDesignerRouter);
 
 // Certificate assignments (per-offering-type design: Course vs Test Series)
-v1Router.use("/tenant/certificate-assignments", certificateAssignmentsRouter);
+v1Router.use("/tenant/certificate-assignments", asyncHandler(requireActiveTenant), certificateAssignmentsRouter);
 
 // Bulk certificates (sheet upload → generate certificate records for recipients)
 v1Router.use(

@@ -122,9 +122,11 @@ into `tenant_watch_time_daily` hourly, and deletes sessions older than 90 days.
 
 ## 7. Gaps
 
-- One platform-wide `EVS_API_KEY` is used for every tenant, and admin-api's EVS list and
-  lookup do not filter by tenant, so staff of any tenant can list and attach any video in the
-  EVS account. Use one EVS account per deployment you trust, or add per-tenant EVS keys.
+- One platform-wide `EVS_API_KEY` is used for every tenant, but ownership is now recorded in
+  `tenant_videos` ([ADR 0008](../adr/0008-tenant-owned-videos.md)): the picker lists only the
+  tenant's own videos, and resolve, preview, attach (single, bulk, asset library) and learner
+  playback require the tenant to own the EVS video. A tenant cannot upload through the LMS yet
+  (C-04), so videos enter `tenant_videos` by backfill or operator assignment.
 - The session `token` and `expiresAt` are returned to the player but not used by it; a
   re-mint on 401 or 403 (`onKeyAuthRetry`) is wired in `CorePlayer` but not passed by
   `VideoPlayer`, so a long session can outlive its manifest.

@@ -30,6 +30,11 @@
       "types": "./src/constants/index.ts",
       "import": "./dist/constants/index.mjs",
       "require": "./dist/constants/index.js"
+    },
+    "./sanitize": {
+      "types": "./src/sanitize/index.ts",
+      "import": "./dist/sanitize/index.mjs",
+      "require": "./dist/sanitize/index.js"
     }
   },
   "scripts": {
@@ -37,13 +42,16 @@
     "dev": "tsup --watch",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist .turbo",
-    "lint": "eslint src"
+    "lint": "eslint src",
+    "test": "node --import tsx --test tests/*.test.ts"
   },
   "dependencies": {
-    "zod": "^3.22.4"
+    "zod": "^4.6.7",
+    "parse5": "^7.3.0"
   },
   "devDependencies": {
     "tsup": "^8.0.1",
-    "typescript": "^5.3.3"
+    "typescript": "^5.3.3",
+    "tsx": "^4.21.0"
   }
 }

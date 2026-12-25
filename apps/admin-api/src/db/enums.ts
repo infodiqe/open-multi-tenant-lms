@@ -1,3 +1,16 @@
+export const tenant_video_status = {
+  UPLOADING: "UPLOADING",
+  PROCESSING: "PROCESSING",
+  READY: "READY",
+  FAILED: "FAILED",
+} as const;
+export type tenant_video_status = (typeof tenant_video_status)[keyof typeof tenant_video_status];
+export const tenant_video_source = {
+  UPLOAD: "UPLOAD",
+  BACKFILL: "BACKFILL",
+  OPERATOR: "OPERATOR",
+} as const;
+export type tenant_video_source = (typeof tenant_video_source)[keyof typeof tenant_video_source];
 export const addon_subscription_status = {
   PENDING: "PENDING",
   ACTIVE: "ACTIVE",

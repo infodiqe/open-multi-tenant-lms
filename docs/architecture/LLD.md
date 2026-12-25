@@ -11,9 +11,9 @@ background, and how the front ends are put together. The big picture is in
 | `apps/console-api` | Tier 1 API (Express 5, Kysely), port 5076 |
 | `apps/admin-api` | Tier 2 API, port 5086 |
 | `apps/learner-api` | Tier 3 API, port 5096 |
-| `apps/console` | Operator console (Next.js 14), port 3600 |
-| `apps/admin` | Tenant admin (Next.js 14), port 3610 |
-| `apps/web` | Learner storefront (Next.js 14, SSR), port 3620 |
+| `apps/console` | Operator console (Next.js 15), port 3600 |
+| `apps/admin` | Tenant admin (Next.js 15), port 3610 |
+| `apps/web` | Learner storefront (Next.js 15, SSR), port 3620 |
 | `apps/stubs` | Local stand-ins for Stripe, Razorpay, EVS and an OpenAI-compatible API, port 5189 |
 | `packages/db` | `schema.prisma` and the generated Kysely types |
 | `packages/shared` | Types, Zod schemas, constants (sections, currencies), money and asset helpers |

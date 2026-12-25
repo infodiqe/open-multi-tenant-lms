@@ -67,16 +67,12 @@ export interface CreateGatewayConnectionBody {
   mode: "SELF_MANAGED" | "PLATFORM_MANAGED";
   label?: string | null;
   credentials?: Record<string, string> | null;
-  platform_commission_pct?: number | null;
-  platform_commission_flat?: string | null;
 }
 
 export interface UpdateGatewayConnectionBody {
   label?: string | null;
   is_active?: boolean;
   credentials?: Record<string, string> | null;
-  platform_commission_pct?: number | null;
-  platform_commission_flat?: string | null;
 }
 
 export const paymentApi = {

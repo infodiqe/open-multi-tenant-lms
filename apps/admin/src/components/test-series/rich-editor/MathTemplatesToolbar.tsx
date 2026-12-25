@@ -1,5 +1,6 @@
 "use client";
 
+import { escapeHtml } from "@open-mtlms/shared/sanitize";
 import { Button } from "@open-mtlms/core";
 import katex from "katex";
 import type { RefObject } from "react";
@@ -9,7 +10,7 @@ import { cn } from "@/lib/utils";
 import type { MathFieldHandle } from "./MathField";
 
 interface MathTemplatesToolbarProps {
-  mathfieldRef: RefObject<MathFieldHandle>;
+  mathfieldRef: RefObject<MathFieldHandle | null>;
   className?: string;
 }
 
@@ -181,7 +182,7 @@ function TemplateButton({
             strict: false,
           });
         } catch {
-          return label;
+          return escapeHtml(label);
         }
       })()
     : null;
@@ -196,6 +197,7 @@ function TemplateButton({
       className="h-9 min-w-9 px-2"
     >
       {html ? (
+        // eslint-disable-next-line no-restricted-syntax -- KaTeX output (trust is off); failures fall back to escaped text
         <span dangerouslySetInnerHTML={{ __html: html }} />
       ) : (
         <span className="text-xs">{label}</span>

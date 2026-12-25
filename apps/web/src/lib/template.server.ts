@@ -1,23 +1,16 @@
 import type { PageConfig, TenantLayout, ThemeConfig } from "@open-mtlms/shared";
 import { headers } from "next/headers";
 
+import { pickTenantHost } from "./tenant-host";
+
 /**
- * Resolve the original tenant hostname from request headers.
- * The Cloudflare Worker rewrites Host to the Amplify origin, so we
- * must read the forwarded header to get the real tenant hostname.
- *
- * Priority: X-Tenant-Host (worker) → X-Original-Host (legacy) →
- *           X-Forwarded-Host (proxy) → Host (direct)
+ * The tenant host for this request. See pickTenantHost for why only `x-tenant-host` and
+ * `Host` are read. If an edge rewrites `Host` to an origin name, configure it to preserve the
+ * original `Host` instead of reading a forwarded header here.
  */
 export async function getTenantHost(): Promise<string> {
   const h = await headers();
-  return (
-    h.get("x-tenant-host") ||
-    h.get("x-original-host") ||
-    h.get("x-forwarded-host") ||
-    h.get("host") ||
-    ""
-  );
+  return pickTenantHost((name) => h.get(name));
 }
 
 interface ApiResponse {

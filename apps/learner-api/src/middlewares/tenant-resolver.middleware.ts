@@ -2,6 +2,8 @@ import { NextFunction, Request, Response } from "express";
 import config from "../config";
 import tenantRepository from "../repositories/tenant.repository";
 import logger from "../utils/logger";
+import { sanitizeForLog } from "../utils/log-safe";
+import { TtlLruCache } from "../utils/ttl-lru-cache";
 
 export interface TenantInfo {
   id: string;
@@ -40,9 +42,16 @@ declare global {
   }
 }
 
-// In-memory cache for tenant lookups
-const tenantCache = new Map<string, { data: TenantInfo | null; timestamp: number }>();
-const CACHE_TTL = 60 * 1000; // 1 minute
+// Tenant lookups are keyed by a host name the client chooses, so the cache is bounded
+// (least recently used goes first) and "not found" is remembered only briefly.
+const tenantCache = new TtlLruCache<string, TenantInfo | null>(config.TENANT_CACHE_MAX_ENTRIES);
+const CACHE_TTL = 60 * 1000; // a found tenant: 1 minute
+const NEGATIVE_CACHE_TTL = 15 * 1000; // no such tenant: 15 seconds
+
+/** Entries currently cached (exposed for tests and metrics). */
+export function tenantCacheSize(): number {
+  return tenantCache.size;
+}
 
 const MAIN_DOMAIN = config.MAIN_DOMAIN;
 /** Subdomains that never resolve to a tenant (RESERVED_SUBDOMAINS). */
@@ -103,15 +112,11 @@ function isIgnoredSubdomain(subdomain: string): boolean {
 }
 
 function getCachedTenant(cacheKey: string): TenantInfo | null | undefined {
-  const cached = tenantCache.get(cacheKey);
-  if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
-    return cached.data;
-  }
-  return undefined;
+  return tenantCache.get(cacheKey);
 }
 
 function setCachedTenant(cacheKey: string, data: TenantInfo | null): void {
-  tenantCache.set(cacheKey, { data, timestamp: Date.now() });
+  tenantCache.set(cacheKey, data, data ? CACHE_TTL : NEGATIVE_CACHE_TTL);
 }
 
 /**
@@ -121,11 +126,7 @@ function setCachedTenant(cacheKey: string, data: TenantInfo | null): void {
  * toggles take effect within seconds instead of waiting out CACHE_TTL.
  */
 export function invalidateTenantConfig(tenantId: string): void {
-  for (const [key, entry] of tenantCache.entries()) {
-    if (entry.data?.id === tenantId) {
-      tenantCache.delete(key);
-    }
-  }
+  tenantCache.deleteWhere((tenant) => tenant?.id === tenantId);
 }
 
 function mapToTenantInfo(tenant: { id: string; name: string; slug: string; custom_domain: string | null; status: string; access_managed_enabled: boolean; certificate_tab_enabled?: boolean | null; enrolled_courses_only_enabled?: boolean | null; ordered_products_enabled?: boolean | null }): TenantInfo {
@@ -161,7 +162,7 @@ function mapToTenantInfo(tenant: { id: string; name: string; slug: string; custo
 export async function resolveTenantFromHostname(hostname: string): Promise<TenantInfo | null> {
   const normalizedHost = hostname.split(":")[0].toLowerCase(); // Remove port and lowercase
 
-  logger.debug(`Resolving tenant for hostname: ${normalizedHost} (env: ${config.NODE_ENV})`);
+  logger.debug(`Resolving tenant for hostname: ${sanitizeForLog(normalizedHost)} (env: ${config.NODE_ENV})`);
 
   // LOCAL DEVELOPMENT: Handle localhost-based subdomains
   // e.g., northwind.localhost:3620 → subdomain "northwind"
@@ -171,12 +172,12 @@ export async function resolveTenantFromHostname(hostname: string): Promise<Tenan
     const subdomain = extractSubdomain(normalizedHost, MAIN_DOMAIN);
 
     if (subdomain && !isIgnoredSubdomain(subdomain)) {
-      logger.debug(`[LOCAL] Extracted subdomain from localhost: ${subdomain}`);
+      logger.debug(`[LOCAL] Extracted subdomain from localhost: ${sanitizeForLog(subdomain)}`);
 
       const cacheKey = `local:${subdomain}`;
       const cached = getCachedTenant(cacheKey);
       if (cached !== undefined) {
-        logger.debug(`[LOCAL] Cache hit for subdomain: ${subdomain}`);
+        logger.debug(`[LOCAL] Cache hit for subdomain: ${sanitizeForLog(subdomain)}`);
         return cached;
       }
 
@@ -184,7 +185,7 @@ export async function resolveTenantFromHostname(hostname: string): Promise<Tenan
       let tenant = await tenantRepository.findBySlug(subdomain);
 
       if (tenant) {
-        logger.debug(`[LOCAL] Found tenant by slug: ${subdomain}`);
+        logger.debug(`[LOCAL] Found tenant by slug: ${sanitizeForLog(subdomain)}`);
         const result = mapToTenantInfo(tenant);
         setCachedTenant(cacheKey, result);
         return result;
@@ -194,13 +195,13 @@ export async function resolveTenantFromHostname(hostname: string): Promise<Tenan
       tenant = await tenantRepository.findBySubdomainPrefixAnyStatus(subdomain);
 
       if (tenant) {
-        logger.debug(`[LOCAL] Found tenant by subdomain prefix: ${subdomain}`);
+        logger.debug(`[LOCAL] Found tenant by subdomain prefix: ${sanitizeForLog(subdomain)}`);
         const result = mapToTenantInfo(tenant);
         setCachedTenant(cacheKey, result);
         return result;
       }
 
-      logger.debug(`[LOCAL] No tenant found for subdomain: ${subdomain}`);
+      logger.debug(`[LOCAL] No tenant found for subdomain: ${sanitizeForLog(subdomain)}`);
       setCachedTenant(cacheKey, null);
       return null;
     }
@@ -221,7 +222,7 @@ export async function resolveTenantFromHostname(hostname: string): Promise<Tenan
     const cacheKey = `domain:${rootDomain}`;
     const cached = getCachedTenant(cacheKey);
     if (cached !== undefined) {
-      logger.debug(`Cache hit for custom domain: ${normalizedHost}`);
+      logger.debug(`Cache hit for custom domain: ${sanitizeForLog(normalizedHost)}`);
       return cached;
     }
 
@@ -258,16 +259,16 @@ export async function resolveTenantFromHostname(hostname: string): Promise<Tenan
   const subdomain = extractSubdomain(normalizedHost, MAIN_DOMAIN);
 
   if (!subdomain || isIgnoredSubdomain(subdomain)) {
-    logger.debug(`No valid subdomain found or subdomain ignored: ${subdomain}`);
+    logger.debug(`No valid subdomain found or subdomain ignored: ${sanitizeForLog(subdomain)}`);
     return null;
   }
 
-  logger.debug(`Extracted subdomain: ${subdomain}`);
+  logger.debug(`Extracted subdomain: ${sanitizeForLog(subdomain)}`);
 
   const cacheKey = `subdomain:${subdomain}`;
   const cached = getCachedTenant(cacheKey);
   if (cached !== undefined) {
-    logger.debug(`Cache hit for subdomain: ${subdomain}`);
+    logger.debug(`Cache hit for subdomain: ${sanitizeForLog(subdomain)}`);
     return cached;
   }
 
@@ -278,7 +279,7 @@ export async function resolveTenantFromHostname(hostname: string): Promise<Tenan
   let tenant = await tenantRepository.findByDomainName(fullDomainName);
 
   if (tenant) {
-    logger.debug(`Found tenant by domain name (ACTIVE): ${fullDomainName}`);
+    logger.debug(`Found tenant by domain name (ACTIVE): ${sanitizeForLog(fullDomainName)}`);
     const result = mapToTenantInfo(tenant);
     setCachedTenant(cacheKey, result);
     return result;
@@ -288,7 +289,7 @@ export async function resolveTenantFromHostname(hostname: string): Promise<Tenan
   tenant = await tenantRepository.findBySubdomainPrefix(subdomain);
 
   if (tenant) {
-    logger.debug(`Found tenant by subdomain prefix (ACTIVE): ${subdomain}`);
+    logger.debug(`Found tenant by subdomain prefix (ACTIVE): ${sanitizeForLog(subdomain)}`);
     const result = mapToTenantInfo(tenant);
     setCachedTenant(cacheKey, result);
     return result;
@@ -298,7 +299,7 @@ export async function resolveTenantFromHostname(hostname: string): Promise<Tenan
   tenant = await tenantRepository.findBySlug(subdomain);
 
   if (tenant) {
-    logger.debug(`Found tenant by slug (fallback): ${subdomain}`);
+    logger.debug(`Found tenant by slug (fallback): ${sanitizeForLog(subdomain)}`);
     const result = mapToTenantInfo(tenant);
     setCachedTenant(cacheKey, result);
     return result;
@@ -308,7 +309,7 @@ export async function resolveTenantFromHostname(hostname: string): Promise<Tenan
   tenant = await tenantRepository.findByDomainNameAnyStatus(fullDomainName);
 
   if (tenant) {
-    logger.debug(`Found tenant by domain name (any status): ${fullDomainName}`);
+    logger.debug(`Found tenant by domain name (any status): ${sanitizeForLog(fullDomainName)}`);
     const result = mapToTenantInfo(tenant);
     setCachedTenant(cacheKey, result);
     return result;
@@ -318,47 +319,68 @@ export async function resolveTenantFromHostname(hostname: string): Promise<Tenan
   tenant = await tenantRepository.findBySubdomainPrefixAnyStatus(subdomain);
 
   if (tenant) {
-    logger.debug(`Found tenant by subdomain prefix (any status): ${subdomain}`);
+    logger.debug(`Found tenant by subdomain prefix (any status): ${sanitizeForLog(subdomain)}`);
     const result = mapToTenantInfo(tenant);
     setCachedTenant(cacheKey, result);
     return result;
   }
 
-  logger.debug(`No tenant found for subdomain: ${subdomain}`);
+  logger.debug(`No tenant found for subdomain: ${sanitizeForLog(subdomain)}`);
   setCachedTenant(cacheKey, null);
   return null;
 }
 
+const HOSTNAME_RE = /^(?=.{1,253}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/;
+
 /**
- * Middleware: Resolve tenant from request hostname and attach to req.tenant.
- * When API is called from frontend at subdomain (e.g. pk-enterprize.localhost:3000),
- * the request hits backend at localhost:4006. Use X-Tenant-Host header to resolve tenant.
+ * A lowercase host name without port, or null when the value is missing or is not a
+ * plausible host name (spaces, slashes, control characters, over-long values). Anything
+ * that is not a host name never reaches the cache or the database.
+ */
+export function cleanHost(raw: string | string[] | undefined): string | null {
+  const first = Array.isArray(raw) ? raw[0] : raw;
+  if (typeof first !== "string") return null;
+  const host = first.trim().split(":")[0].toLowerCase();
+  return HOSTNAME_RE.test(host) ? host : null;
+}
+
+/**
+ * Middleware: resolve the tenant and attach it to req.tenant.
  *
- * Header priority:
- * 1. x-tenant-host (custom header for explicit tenant context)
- * 2. host header (standard HTTP header)
- * 3. req.hostname (Express parsed hostname)
+ * Order of trust (finding F-04):
+ * 1. The request's own `Host`, as set by the trusted proxy (Express `trust proxy`). When it
+ *    resolves to a tenant it is final: a forged X-Tenant-Host cannot override it.
+ * 2. `X-Tenant-Host`, only when the Host is not a tenant host. This is how callers that reach
+ *    the API on its own host name say which tenant they are: the storefront (browser and
+ *    server) and the mobile app. It selects a tenant, it does not authenticate anyone:
+ *    learner tokens are bound to the tenant they were issued for (auth.middleware.ts).
+ *    The value must be a valid host name.
  */
 export const tenantResolverMiddleware = async (
   req: Request,
   res: Response,
   next: NextFunction
 ): Promise<void> => {
-  // HTTP headers are case-insensitive, Express lowercases them
-  const tenantHostHeader = req.headers["x-tenant-host"] as string | undefined;
-  const hostname = tenantHostHeader || req.headers.host || req.hostname || "";
-  const normalizedHost = hostname.split(":")[0];
-
-  logger.debug(`Tenant resolver - Header: ${tenantHostHeader}, Host: ${req.headers.host}, Using: ${normalizedHost}`);
+  const realHost = cleanHost(req.headers.host ?? req.hostname);
+  const claimedHost = cleanHost(req.headers["x-tenant-host"]);
 
   try {
-    const tenant = await resolveTenantFromHostname(normalizedHost);
+    let tenant: TenantInfo | null = null;
+    let source = "";
+    if (realHost) {
+      tenant = await resolveTenantFromHostname(realHost);
+      source = realHost;
+    }
+    if (!tenant && claimedHost && claimedHost !== realHost) {
+      tenant = await resolveTenantFromHostname(claimedHost);
+      source = claimedHost;
+    }
     req.tenant = tenant ?? undefined;
 
     if (tenant) {
-      logger.info(`Tenant resolved: ${tenant.slug} (${tenant.id}) for host ${normalizedHost}`);
+      logger.info(`Tenant resolved: ${sanitizeForLog(tenant.slug)} (${sanitizeForLog(tenant.id)}) for host ${sanitizeForLog(source)}`);
     } else {
-      logger.warn(`No tenant found for host: ${normalizedHost}`);
+      logger.warn(`No tenant found for host: ${sanitizeForLog(claimedHost ?? realHost ?? "(none)")}`);
     }
   } catch (error) {
     logger.error("Tenant resolution failed:", error);

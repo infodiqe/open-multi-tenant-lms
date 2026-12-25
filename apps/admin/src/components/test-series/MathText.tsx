@@ -1,5 +1,6 @@
 "use client";
 
+import { escapeHtml } from "@open-mtlms/shared/sanitize";
 import katex from "katex";
 import { useMemo, type ReactNode } from "react";
 
@@ -100,6 +101,7 @@ export function MathText({ children, className, block = true, multiline = false 
           <span
             key={i}
             className={seg.display ? "katex-display-inline" : ""}
+            // eslint-disable-next-line no-restricted-syntax -- KaTeX output (trust is off); failures fall back to escaped text
             dangerouslySetInnerHTML={{ __html: html }}
           />
         );
@@ -459,6 +461,6 @@ function renderKatex(expr: string, display: boolean): string {
       strict: false,
     });
   } catch {
-    return expr;
+    return escapeHtml(expr);
   }
 }

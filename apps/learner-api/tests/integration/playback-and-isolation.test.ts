@@ -27,6 +27,8 @@ const MP4_URL = "https://video.example.com/clip.mp4";
 
 beforeAll(async () => {
   stack = await startStack();
+  // Fixed video ids: forget owners left by an earlier run on a reused database.
+  await stack.db.deleteFrom("tenant_videos").where("evs_video_id", "in", [EVS_ID, "evs-other"]).execute();
   a = await createTenant(stack.db, "play-a");
   b = await createTenant(stack.db, "play-b");
   course = await seedCourse(stack.db, a.id, {
@@ -90,6 +92,17 @@ describe("lecture playback", () => {
     const other = await seedCourse(stack.db, a.id, { videos: [{ provider: "EVS", key: "evs-other" }] });
     const res = await playback(enrolled, a.host, course.id, other.lectureIds[0]);
     expect(res.status).toBe(404);
+  });
+});
+
+describe("video ownership (ADR 0008)", () => {
+  it("does not mint a session for an EVS video another tenant owns, even from the learner's own lecture", async () => {
+    // EVS_ID is owned by tenant A. Tenant B has a lecture pointing at it (attached before the ownership check existed).
+    const stolen = await seedCourse(stack.db, b.id, { videos: [{ provider: "EVS", key: EVS_ID }] });
+    await enroll(stack.db, b.id, learnerB.id, stolen.id);
+    const res = await playback(learnerB, b.host, stolen.id, stolen.lectureIds[0]);
+    expect(res.status, res.text).toBe(404);
+    expect(res.text).not.toContain("manifestUrl");
   });
 });
 

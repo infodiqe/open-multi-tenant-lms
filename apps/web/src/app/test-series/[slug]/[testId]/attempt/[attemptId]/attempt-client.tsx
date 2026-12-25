@@ -1,5 +1,6 @@
 "use client";
 
+import { sanitizeHtml } from "@open-mtlms/shared/sanitize";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -173,7 +174,7 @@ function renderStem(stem: unknown): React.ReactNode {
   } else if (typeof stem === "object") {
     const obj = stem as Record<string, unknown>;
     if (typeof obj.html === "string") {
-      textNode = <div dangerouslySetInnerHTML={{ __html: obj.html }} />;
+      textNode = <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(obj.html) }} />;
     } else if (typeof obj.text === "string") {
       textNode = <MathText>{obj.text}</MathText>;
     } else if (!imageUrl) {

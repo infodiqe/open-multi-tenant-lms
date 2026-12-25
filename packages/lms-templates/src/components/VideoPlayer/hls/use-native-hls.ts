@@ -45,7 +45,7 @@ interface UseNativeHlsResult {
 
 /** Drive a native HLS <video> from `url` (which already carries ?token=). */
 export function useNativeHls(
-  videoRef: RefObject<HTMLVideoElement>,
+  videoRef: RefObject<HTMLVideoElement | null>,
   url: string | null
 ): UseNativeHlsResult {
   const [isBuffering, setIsBuffering] = useState(false);
@@ -104,7 +104,7 @@ interface NativeTextTracks {
  * `mode` to show/hide. Only active while `enabled` (the native path is in use).
  */
 export function useNativeTextTracks(
-  videoRef: RefObject<HTMLVideoElement>,
+  videoRef: RefObject<HTMLVideoElement | null>,
   enabled: boolean
 ): NativeTextTracks {
   const [available, setAvailable] = useState(false);

@@ -165,7 +165,7 @@ export interface SeededCourse {
 export async function seedCourse(
   db: Kysely<DB>,
   tenantId: string,
-  opts: { purchaseMode?: "FREE" | "PAID"; priceInr?: number; priceUsd?: number; videos?: Array<{ provider: "EVS" | "HLS" | "MP4" | "YOUTUBE"; key: string }> } = {}
+  opts: { purchaseMode?: "FREE" | "PAID"; priceInr?: number; priceUsd?: number; videos?: Array<{ provider: "EVS" | "HLS" | "MP4" | "YOUTUBE"; key: string }>; ownVideos?: boolean } = {}
 ): Promise<SeededCourse> {
   const now = new Date();
   const id = uid("CO");
@@ -192,6 +192,15 @@ export async function seedCourse(
   for (const [i, v] of (opts.videos ?? []).entries()) {
     const lessonId = uid("LS");
     const lectureId = uid("LC");
+    // An EVS video is only usable by its owner (ADR 0008): register it, unless the
+    // test wants to set ownership up itself.
+    if (v.provider === "EVS" && opts.ownVideos !== false) {
+      await db
+        .insertInto("tenant_videos")
+        .values({ id: uid("TV"), tenant_id: tenantId, evs_video_id: v.key, source: "OPERATOR" })
+        .onConflict((oc) => oc.column("evs_video_id").doNothing())
+        .execute();
+    }
     await db
       .insertInto("course_lessons")
       .values({ id: lessonId, tenant_id: tenantId, course_id: id, section_id: sectionId, title: `Lesson ${i + 1}`, type: "LECTURE", sort_order: i, created_at: now, updated_at: now })

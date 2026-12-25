@@ -7,6 +7,7 @@ export default defineConfig({
     "src/schemas/index.ts",
     "src/utils/index.ts",
     "src/constants/index.ts",
+    "src/sanitize/index.ts",
   ],
   format: ["cjs", "esm"],
   dts: true,

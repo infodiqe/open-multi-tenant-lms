@@ -1,5 +1,6 @@
 "use client";
 
+import { sanitizeHtml } from "@open-mtlms/shared/sanitize";
 import {
   BookOpen,
   Globe,
@@ -438,9 +439,11 @@ export function ModernTemplate({ className, onStartReading, onUnlock, onEpubUplo
                       className="prose prose-lg max-w-none leading-relaxed"
                       style={{ color: "hsl(var(--muted-foreground))" }}
                       dangerouslySetInnerHTML={{
-                        __html: isLongDescription && !showFullDescription
-                          ? (bookData.description?.slice(0, sliceLength) || "") + "..."
-                          : bookData.description || "No description available",
+                        __html: sanitizeHtml(
+                          isLongDescription && !showFullDescription
+                            ? (bookData.description?.slice(0, sliceLength) || "") + "..."
+                            : bookData.description || "No description available",
+                        ),
                       }}
                     />
                     {isLongDescription && (

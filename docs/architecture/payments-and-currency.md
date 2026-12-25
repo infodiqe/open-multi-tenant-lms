@@ -117,8 +117,8 @@ resolution, because the signature is over the raw body and the tenant is found f
 | Step | Razorpay (`POST /api/v1/webhooks/razorpay`) | Stripe (`POST /api/v1/webhooks/stripe`) |
 | --- | --- | --- |
 | Find the order | `payload.payment.entity.order_id`, across tenants | The Checkout Session id, across tenants |
-| Verify | HMAC-SHA256 of the raw body in `X-Razorpay-Signature`, with the connection's `webhook_secret` (falls back to `key_secret`) | `stripe.webhooks.constructEvent` with the connection's `webhook_secret` (includes the timestamp tolerance) |
-| Dedup | Insert into `payment_webhook_events` on `(tenant_id, provider_name, event_id)`; a conflict answers 200 `duplicate` | Same, on `event.id` |
+| Verify | HMAC-SHA256 of the raw body in `X-Razorpay-Signature`, with the connection's `webhook_secret` only; a connection without one is rejected | `stripe.webhooks.constructEvent` with the connection's `webhook_secret` (includes the timestamp tolerance) |
+| Dedup | Insert into `payment_webhook_events` on `(tenant_id, provider_name, event_id)`, where `event_id` is the `X-Razorpay-Event-Id` header (else a body id, else a SHA-256 of the body); a conflict answers 200 `duplicate` | Same, on `event.id` |
 | Check | The captured `amount` and `currency` must equal the order total; a mismatch is acknowledged, logged and leaves the order unpaid | `amount_total` and `currency` of the session, the same way |
 | Act | `payment.captured`: order `PAID`, queue fulfillment. `subscription.*`: learner subscriptions | `checkout.session.completed`, `async_payment_succeeded`: `PAID` (or wait while `unpaid`), queue fulfillment. `async_payment_failed`, `expired`: order `FAILED` |
 
@@ -300,13 +300,11 @@ The operator can also assign plans by hand in the console without any payment.
 - **No outbox.** The webhook records the event, marks the order paid and then adds the
   queue job in separate steps. If the job add fails, a gateway retry is answered as a
   duplicate and the order waits for the verify fallback or `verify-and-fulfill`.
-- **Webhook secret fallback.** Razorpay verification falls back to `key_secret` when a
-  connection has no `webhook_secret`.
 - **Stripe** has no reconciliation for orders stuck in `PAYMENT_PENDING` (no payments lookup)
   and no learner subscriptions.
 - **Platform billing** events that fail are marked `FAILED` and never retried (a retry hits
   the unique `event_id`); the poll reconciliation is the safety net. `trial_days` on
   `create-checkout` is taken from the request without an upper bound.
-- Tenants can set `platform_commission_pct` and `platform_commission_flat` when they create or
-  update a gateway connection. Checkout sets the platform fee to zero today, so the values have no
-  effect, but they should be operator-only.
+- `platform_commission_pct` and `platform_commission_flat` are read-only for tenants: admin-api
+  ignores them on create and update. No operator screen or console-api route sets them yet, and
+  checkout sets the platform fee to zero today, so the values have no effect.

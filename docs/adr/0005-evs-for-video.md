@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted.
+Accepted. Amended by [ADR 0008](0008-tenant-owned-videos.md): the LMS now records which tenant owns each EVS video.
 
 ## Context
 

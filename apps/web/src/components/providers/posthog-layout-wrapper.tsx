@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { PostHogProvider } from "./posthog-provider";
 
 export async function PostHogLayoutWrapper({ children }: { children: React.ReactNode }) {
-  const headersList = headers();
+  const headersList = await headers();
   const tenantId = headersList.get("x-tenant-id");
   const tenantSlug = headersList.get("x-tenant-slug");
 

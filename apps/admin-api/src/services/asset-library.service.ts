@@ -1,6 +1,11 @@
 import { db } from "../db/connection";
 import * as courseLmsRepo from "../repositories/course-lms.repository";
-import { listEvsVideos, normalizeVideoSource, type VideoProvider } from "./video-source.service";
+import {
+  assertTenantMayUseSource,
+  listTenantVideos,
+  normalizeVideoSource,
+  type VideoProvider,
+} from "./video-source.service";
 import { BadRequestError } from "../errors/bad-request.error";
 import { NotFoundError } from "../errors/not-found.error";
 import logger from "../utils/logger";
@@ -188,10 +193,10 @@ async function searchAssets(
  * picks one to attach to a lecture; EVS owns sizes and posters.
  */
 async function listUnmappedUploads(
-  _tenantId: string,
+  tenantId: string,
   options: { withPosters?: boolean; limit?: number } = {}
 ): Promise<{ items: UnmappedAsset[]; posters?: Record<string, string | null> }> {
-  const { items: videos } = await listEvsVideos({ limit: Math.min(options.limit ?? 50, 50) });
+  const { items: videos } = await listTenantVideos(tenantId, { limit: Math.min(options.limit ?? 50, 50) });
   const items: UnmappedAsset[] = videos.map((v) => ({
     videoId: v.id,
     sizeBytes: 0,
@@ -259,6 +264,7 @@ async function attachExistingVideoToLecture(
   const { provider, videoKey } = source?.video_provider
     ? { provider: source.video_provider as VideoProvider, videoKey: videoId }
     : normalizeVideoSource("EVS", videoId);
+  await assertTenantMayUseSource(tenantId, { provider, videoKey });
 
   // 2. Update the destination lecture
   const result = await db.transaction().execute(async (trx) => {

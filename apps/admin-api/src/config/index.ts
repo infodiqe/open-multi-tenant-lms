@@ -249,6 +249,8 @@ const config = {
   OTP_LENGTH: process.env.OTP_LENGTH || "6",
   OTP_EXPIRY_MINUTES: process.env.OTP_EXPIRY_MINUTES || "15",
   OTP_MAX_ATTEMPTS: process.env.OTP_MAX_ATTEMPTS || "5",
+  // Most codes one identifier may request per hour (caps total guesses).
+  OTP_MAX_SENDS_PER_HOUR: process.env.OTP_MAX_SENDS_PER_HOUR || "5",
 
   // console-api (internal service-to-service calls)
   CORE_ADMIN_API_BASE: withApiPath(

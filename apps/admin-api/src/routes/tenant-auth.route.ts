@@ -1,5 +1,4 @@
 import { Router } from "express";
-import rateLimit from "express-rate-limit";
 import multer from "multer";
 import {
   forgotPassword,
@@ -17,21 +16,14 @@ import {
 // Self/profile routes use the lenient variant: a stale X-Tenant-Id must never
 // 403 here, so the client can always recover its tenant context via /me.
 import { authenticateTenantUserLenient } from "../middlewares/auth.middleware";
-import { authRateLimit } from "../middlewares/rate-limit.middleware";
+import { authRateLimit, ipRateLimit } from "../middlewares/rate-limit.middleware";
 import { asyncHandler } from "../utils/asynchandler";
 
 const upload = multer({ storage: multer.memoryStorage() });
 
 // Per-IP rate limit on OTP dispatch. Per-address rate limiting happens
 // inside the service (1/min). This guards against IP-level abuse.
-const otpLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 10,
-  message: { success: false, error: { message: "Too many OTP requests." }, statusCode: 429 },
-  standardHeaders: true,
-  legacyHeaders: false,
-  validate: { trustProxy: false },
-});
+const otpLimiter = ipRateLimit("otp-dispatch-ip", "OTP request", 10, 60 * 1000);
 
 const tenantAuthRouter: Router = Router();
 
