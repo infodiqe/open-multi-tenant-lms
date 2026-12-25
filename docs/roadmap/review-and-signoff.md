@@ -172,7 +172,7 @@ Full detail, evidence and fixes are in [findings.md](findings.md).
 | WhatsApp integration | 5–7 | 7–10 | Send API, outbound webhooks, single sign-on and all LMS-side work |
 | Infrastructure and operations | 3–5 | 4–6 | Adds Sentry and tracing, security CI and the Terraform state backend |
 | QA, penetration test and pilot | 4–6 | 6–8 | Adds test coverage for checkout, auth and tenant isolation |
-| DPDP compliance | — | 2–3 | New: data export and deletion, parental consent, retention |
+| DPDP compliance | n/a | 2–3 | New: data export and deletion, parental consent, retention |
 | **Total** | **55–80** | **67–94** | |
 
 The mobile scope assumes v1 keeps offline downloads and drops lecture Q&A, two-factor

@@ -153,9 +153,9 @@ test("keeps the formatting authors use", () => {
 });
 
 test("allows mailto, tel, relative links and raster data images", () => {
-  const out = sanitizeHtml("<a href=\"mailto:a@b.co\">m</a><a href=\"tel:+911234567890\">t</a><a href=\"/courses\">r</a><a href=\"#x\">h</a><img src=\"data:image/png;base64,iVBORw0KGgo=\">");
+  const out = sanitizeHtml("<a href=\"mailto:a@example.com\">m</a><a href=\"tel:+911234567890\">t</a><a href=\"/courses\">r</a><a href=\"#x\">h</a><img src=\"data:image/png;base64,iVBORw0KGgo=\">");
   assert.deepEqual(violations(out), []);
-  for (const keep of ["mailto:a@b.co", "tel:+911234567890", 'href="/courses"', 'href="#x"', "data:image/png;base64,iVBORw0KGgo="]) assert.ok(out.includes(keep), keep);
+  for (const keep of ["mailto:a@example.com", "tel:+911234567890", 'href="/courses"', 'href="#x"', "data:image/png;base64,iVBORw0KGgo="]) assert.ok(out.includes(keep), keep);
 });
 
 test("keeps the text of removed and unknown elements, drops script and style content", () => {

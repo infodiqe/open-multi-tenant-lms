@@ -448,11 +448,11 @@ plans, **Launch** before full public launch, **Later** after launch.
 | --- | --- | --- | --- | --- | --- |
 | G-01 | Paid | Platform-collected UPI payments with split payouts and teacher KYC | 4–6 | [§14](architecture-improvements.md#14-platform-collected-payments-and-payouts) | Open |
 | G-02 | Pilot (site), Paid (growth loops) | INFODIQE website, signup funnel tracking, "Powered by" badge, referrals, lifecycle emails | 4–6, plus content | [§18](architecture-improvements.md#18-infodiqe-website-and-growth-loops) | Open |
-| G-03 | Later | Creator tools: digital downloads, bookings, webinars, drips, upsells, community, affiliates | 6–10 | — | Deferred |
-| G-04 | Pilot | Rebrand from Euron to INFODIQE (about 21 app files, docs, emails, packages); trademark search | 1–2 | — | Open |
-| G-05 | Paid | Abuse controls: signup verification, custom-HTML publishing rules, takedown process | 1–2, plus policy | — | Open |
-| G-06 | Pilot | Free-tier limits: cap encrypted video hours and storage; default to unlisted YouTube | Configuration | — | Open |
-| G-07 | Pilot | Support: help centre, WhatsApp support inbox, status page, terms and policies | 1–2, plus people | — | Open |
+| G-03 | Later | Creator tools: digital downloads, bookings, webinars, drips, upsells, community, affiliates | 6–10 | n/a | Deferred |
+| G-04 | Pilot | Rebrand from Euron to INFODIQE (about 21 app files, docs, emails, packages); trademark search | 1–2 | n/a | Open |
+| G-05 | Paid | Abuse controls: signup verification, custom-HTML publishing rules, takedown process | 1–2, plus policy | n/a | Open |
+| G-06 | Pilot | Free-tier limits: cap encrypted video hours and storage; default to unlisted YouTube | Configuration | n/a | Open |
+| G-07 | Pilot | Support: help centre, WhatsApp support inbox, status page, terms and policies | 1–2, plus people | n/a | Open |
 | G-08 | Paid | Assamese UI (then Bengali and Hindi); translation framework in web, admin and mobile | 4–6, plus translation | [§13](architecture-improvements.md#13-localisation) | Open |
 | G-09 | Paid | Offline fee recording: cash and direct UPI, instalments, WhatsApp receipts | 2–3 | [§15](architecture-improvements.md#15-offline-fees-and-hybrid-coaching) | Open |
 | G-10 | Paid | Low-bandwidth delivery: low video renditions, offline-capable web app, lighter pages | 2–3 | [§17](architecture-improvements.md#17-low-bandwidth-delivery) | Open |

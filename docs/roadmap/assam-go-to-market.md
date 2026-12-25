@@ -136,7 +136,7 @@ Checked in the code on 22 December 2026. Gap ids are tracked in
 | Hybrid coaching (classroom plus online) | Batches, tests, certificates exist; no attendance, timetable or parent features | G-11 | 3–4 |
 | Live classes | Missing | (workstream 6) | 4–6, already in the plan; no longer on hold |
 | WhatsApp as the main channel | Gateway inbox exists; LMS integration planned | (workstream 8) | 7–10, already in the plan; moves forward |
-| Selling the marketing service | Console add-ons catalogue and entitlements exist | — | None for billing |
+| Selling the marketing service | Console add-ons catalogue and entitlements exist | n/a | None for billing |
 | Lead capture and pipeline | Member forms only | G-12 | Part of the marketing service below |
 | Helping teachers use the app | Self-serve signup and onboarding quiz exist | G-13 | 1–2 |
 
