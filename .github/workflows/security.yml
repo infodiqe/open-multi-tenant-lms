@@ -41,13 +41,11 @@ jobs:
           queries: security-extended
       - uses: github/codeql-action/analyze@v3
 
-  # Report-only for now: production dependencies carry known critical and high
-  # advisories (Next.js 14 is past end of life; see docs/roadmap/findings.md, F-31
-  # and F-32). The job still runs and lists them in the summary, but does not fail
-  # the build. Remove continue-on-error once F-31 and F-32 are closed.
+  # Blocking: production dependencies must have no high or critical advisory
+  # (findings F-31 and F-32 are closed). The one documented exception is in
+  # package.json (pnpm.auditConfig.ignoreGhsas); check-zod-versions keeps it narrow.
   audit:
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -56,12 +54,17 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Keep the zod 3 audit exception narrow
+        run: node scripts/check-zod-versions.mjs
       - name: pnpm audit (production dependencies)
         run: |
-          set -o pipefail
+          status=0
+          pnpm audit --prod --audit-level=high > audit.txt 2>&1 || status=$?
           {
             echo '## pnpm audit --prod'
             echo '```'
-            pnpm audit --prod --audit-level=high | tail -n 40
+            tail -n 40 audit.txt
             echo '```'
-          } | tee -a "$GITHUB_STEP_SUMMARY"
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat audit.txt
+          exit "$status"
