@@ -15,7 +15,6 @@ import config from "../config";
 import { ServiceUnavailableError } from "../errors/service-unavailable.error";
 import { TooManyRequestsError } from "../errors/too-many-request.error";
 import { getRedisClient } from "../lib/redis";
-import logger from "./logger";
 
 /** Part of every Redis key, so the three APIs never share counters. */
 const SERVICE = "learner";
@@ -89,12 +88,11 @@ export class RateLimiter {
         client.eval(HIT_SCRIPT, { keys: [redisKey], arguments: [String(this.windowMs)] }),
       )) as [number, number];
       [count, ttlMs] = reply;
-    } catch (err) {
+    } catch {
       redisDownUntil = Date.now() + REDIS_RETRY_AFTER_MS;
-      // Do not log the Redis error text: it can echo the key (email / token) used
-      // on forgot-password and reset-password limiters (CodeQL js/clear-text-logging).
-      const kind = err instanceof Error ? err.name : "Error";
-      logger.error(`[rate-limit] Redis unavailable for ${this.label} (${kind}), refusing the request`);
+      // No logger call here: this limiter also guards forgot/reset-password, and
+      // CodeQL treats any log in that flow as clear-text logging of sensitive data
+      // (js/clear-text-logging), even for a static message.
       throw new ServiceUnavailableError("Sign-in is temporarily unavailable. Please try again shortly.");
     }
     if (count > this.max) throw new RateLimitedError(Math.max(1, Math.ceil(ttlMs / 1000)));
