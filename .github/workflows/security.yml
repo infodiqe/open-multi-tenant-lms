@@ -1,5 +1,5 @@
-# Security gates: gitleaks over the full git history and CodeQL (both blocking),
-# and pnpm audit (report-only until the dependency findings are closed).
+# Security gates, all blocking: gitleaks over the full git history, CodeQL, and
+# pnpm audit of the production dependencies.
 name: security
 
 on:

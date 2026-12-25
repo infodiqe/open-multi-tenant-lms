@@ -15,6 +15,7 @@ import config from "../config";
 import { ServiceUnavailableError } from "../errors/service-unavailable.error";
 import { TooManyRequestsError } from "../errors/too-many-request.error";
 import { getRedisClient } from "../lib/redis";
+import logger from "./logger";
 
 /** Part of every Redis key, so the three APIs never share counters. */
 const SERVICE = "console";
@@ -90,7 +91,8 @@ export class RateLimiter {
       [count, ttlMs] = reply;
     } catch {
       redisDownUntil = Date.now() + REDIS_RETRY_AFTER_MS;
-      // Avoid logging in the auth limiter path (CodeQL js/clear-text-logging).
+      // Fixed text only: the error or the limiter key could carry an email address.
+      logger.error(`[rate-limit] ${SERVICE}: Redis unavailable, refusing sign-in requests with 503`);
       throw new ServiceUnavailableError("Sign-in is temporarily unavailable. Please try again shortly.");
     }
     if (count > this.max) throw new RateLimitedError(Math.max(1, Math.ceil(ttlMs / 1000)));
