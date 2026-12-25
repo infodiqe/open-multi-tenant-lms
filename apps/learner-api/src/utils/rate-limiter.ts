@@ -90,9 +90,7 @@ export class RateLimiter {
       [count, ttlMs] = reply;
     } catch {
       redisDownUntil = Date.now() + REDIS_RETRY_AFTER_MS;
-      // No logger call here: this limiter also guards forgot/reset-password, and
-      // CodeQL treats any log in that flow as clear-text logging of sensitive data
-      // (js/clear-text-logging), even for a static message.
+      // Avoid logging in the auth limiter path (CodeQL js/clear-text-logging).
       throw new ServiceUnavailableError("Sign-in is temporarily unavailable. Please try again shortly.");
     }
     if (count > this.max) throw new RateLimitedError(Math.max(1, Math.ceil(ttlMs / 1000)));
