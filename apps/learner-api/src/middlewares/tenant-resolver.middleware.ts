@@ -2,6 +2,7 @@ import { NextFunction, Request, Response } from "express";
 import config from "../config";
 import tenantRepository from "../repositories/tenant.repository";
 import logger from "../utils/logger";
+import { sanitizeForLog } from "../utils/log-safe";
 import { TtlLruCache } from "../utils/ttl-lru-cache";
 
 export interface TenantInfo {
@@ -161,7 +162,7 @@ function mapToTenantInfo(tenant: { id: string; name: string; slug: string; custo
 export async function resolveTenantFromHostname(hostname: string): Promise<TenantInfo | null> {
   const normalizedHost = hostname.split(":")[0].toLowerCase(); // Remove port and lowercase
 
-  logger.debug(`Resolving tenant for hostname: ${normalizedHost} (env: ${config.NODE_ENV})`);
+  logger.debug(`Resolving tenant for hostname: ${sanitizeForLog(normalizedHost)} (env: ${config.NODE_ENV})`);
 
   // LOCAL DEVELOPMENT: Handle localhost-based subdomains
   // e.g., northwind.localhost:3620 → subdomain "northwind"
@@ -171,12 +172,12 @@ export async function resolveTenantFromHostname(hostname: string): Promise<Tenan
     const subdomain = extractSubdomain(normalizedHost, MAIN_DOMAIN);
 
     if (subdomain && !isIgnoredSubdomain(subdomain)) {
-      logger.debug(`[LOCAL] Extracted subdomain from localhost: ${subdomain}`);
+      logger.debug(`[LOCAL] Extracted subdomain from localhost: ${sanitizeForLog(subdomain)}`);
 
       const cacheKey = `local:${subdomain}`;
       const cached = getCachedTenant(cacheKey);
       if (cached !== undefined) {
-        logger.debug(`[LOCAL] Cache hit for subdomain: ${subdomain}`);
+        logger.debug(`[LOCAL] Cache hit for subdomain: ${sanitizeForLog(subdomain)}`);
         return cached;
       }
 
@@ -184,7 +185,7 @@ export async function resolveTenantFromHostname(hostname: string): Promise<Tenan
       let tenant = await tenantRepository.findBySlug(subdomain);
 
       if (tenant) {
-        logger.debug(`[LOCAL] Found tenant by slug: ${subdomain}`);
+        logger.debug(`[LOCAL] Found tenant by slug: ${sanitizeForLog(subdomain)}`);
         const result = mapToTenantInfo(tenant);
         setCachedTenant(cacheKey, result);
         return result;
@@ -194,13 +195,13 @@ export async function resolveTenantFromHostname(hostname: string): Promise<Tenan
       tenant = await tenantRepository.findBySubdomainPrefixAnyStatus(subdomain);
 
       if (tenant) {
-        logger.debug(`[LOCAL] Found tenant by subdomain prefix: ${subdomain}`);
+        logger.debug(`[LOCAL] Found tenant by subdomain prefix: ${sanitizeForLog(subdomain)}`);
         const result = mapToTenantInfo(tenant);
         setCachedTenant(cacheKey, result);
         return result;
       }
 
-      logger.debug(`[LOCAL] No tenant found for subdomain: ${subdomain}`);
+      logger.debug(`[LOCAL] No tenant found for subdomain: ${sanitizeForLog(subdomain)}`);
       setCachedTenant(cacheKey, null);
       return null;
     }
@@ -221,7 +222,7 @@ export async function resolveTenantFromHostname(hostname: string): Promise<Tenan
     const cacheKey = `domain:${rootDomain}`;
     const cached = getCachedTenant(cacheKey);
     if (cached !== undefined) {
-      logger.debug(`Cache hit for custom domain: ${normalizedHost}`);
+      logger.debug(`Cache hit for custom domain: ${sanitizeForLog(normalizedHost)}`);
       return cached;
     }
 
@@ -258,16 +259,16 @@ export async function resolveTenantFromHostname(hostname: string): Promise<Tenan
   const subdomain = extractSubdomain(normalizedHost, MAIN_DOMAIN);
 
   if (!subdomain || isIgnoredSubdomain(subdomain)) {
-    logger.debug(`No valid subdomain found or subdomain ignored: ${subdomain}`);
+    logger.debug(`No valid subdomain found or subdomain ignored: ${sanitizeForLog(subdomain)}`);
     return null;
   }
 
-  logger.debug(`Extracted subdomain: ${subdomain}`);
+  logger.debug(`Extracted subdomain: ${sanitizeForLog(subdomain)}`);
 
   const cacheKey = `subdomain:${subdomain}`;
   const cached = getCachedTenant(cacheKey);
   if (cached !== undefined) {
-    logger.debug(`Cache hit for subdomain: ${subdomain}`);
+    logger.debug(`Cache hit for subdomain: ${sanitizeForLog(subdomain)}`);
     return cached;
   }
 
@@ -278,7 +279,7 @@ export async function resolveTenantFromHostname(hostname: string): Promise<Tenan
   let tenant = await tenantRepository.findByDomainName(fullDomainName);
 
   if (tenant) {
-    logger.debug(`Found tenant by domain name (ACTIVE): ${fullDomainName}`);
+    logger.debug(`Found tenant by domain name (ACTIVE): ${sanitizeForLog(fullDomainName)}`);
     const result = mapToTenantInfo(tenant);
     setCachedTenant(cacheKey, result);
     return result;
@@ -288,7 +289,7 @@ export async function resolveTenantFromHostname(hostname: string): Promise<Tenan
   tenant = await tenantRepository.findBySubdomainPrefix(subdomain);
 
   if (tenant) {
-    logger.debug(`Found tenant by subdomain prefix (ACTIVE): ${subdomain}`);
+    logger.debug(`Found tenant by subdomain prefix (ACTIVE): ${sanitizeForLog(subdomain)}`);
     const result = mapToTenantInfo(tenant);
     setCachedTenant(cacheKey, result);
     return result;
@@ -298,7 +299,7 @@ export async function resolveTenantFromHostname(hostname: string): Promise<Tenan
   tenant = await tenantRepository.findBySlug(subdomain);
 
   if (tenant) {
-    logger.debug(`Found tenant by slug (fallback): ${subdomain}`);
+    logger.debug(`Found tenant by slug (fallback): ${sanitizeForLog(subdomain)}`);
     const result = mapToTenantInfo(tenant);
     setCachedTenant(cacheKey, result);
     return result;
@@ -308,7 +309,7 @@ export async function resolveTenantFromHostname(hostname: string): Promise<Tenan
   tenant = await tenantRepository.findByDomainNameAnyStatus(fullDomainName);
 
   if (tenant) {
-    logger.debug(`Found tenant by domain name (any status): ${fullDomainName}`);
+    logger.debug(`Found tenant by domain name (any status): ${sanitizeForLog(fullDomainName)}`);
     const result = mapToTenantInfo(tenant);
     setCachedTenant(cacheKey, result);
     return result;
@@ -318,13 +319,13 @@ export async function resolveTenantFromHostname(hostname: string): Promise<Tenan
   tenant = await tenantRepository.findBySubdomainPrefixAnyStatus(subdomain);
 
   if (tenant) {
-    logger.debug(`Found tenant by subdomain prefix (any status): ${subdomain}`);
+    logger.debug(`Found tenant by subdomain prefix (any status): ${sanitizeForLog(subdomain)}`);
     const result = mapToTenantInfo(tenant);
     setCachedTenant(cacheKey, result);
     return result;
   }
 
-  logger.debug(`No tenant found for subdomain: ${subdomain}`);
+  logger.debug(`No tenant found for subdomain: ${sanitizeForLog(subdomain)}`);
   setCachedTenant(cacheKey, null);
   return null;
 }
@@ -377,9 +378,9 @@ export const tenantResolverMiddleware = async (
     req.tenant = tenant ?? undefined;
 
     if (tenant) {
-      logger.info(`Tenant resolved: ${tenant.slug} (${tenant.id}) for host ${source}`);
+      logger.info(`Tenant resolved: ${sanitizeForLog(tenant.slug)} (${sanitizeForLog(tenant.id)}) for host ${sanitizeForLog(source)}`);
     } else {
-      logger.warn(`No tenant found for host: ${claimedHost ?? realHost ?? "(none)"}`);
+      logger.warn(`No tenant found for host: ${sanitizeForLog(claimedHost ?? realHost ?? "(none)")}`);
     }
   } catch (error) {
     logger.error("Tenant resolution failed:", error);

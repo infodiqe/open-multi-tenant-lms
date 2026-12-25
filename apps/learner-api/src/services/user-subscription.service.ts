@@ -10,6 +10,7 @@ import { resolveConnection } from "./payment/gateway.factory";
 import { getSubscriptionAdapter } from "./payment/gateway.factory";
 import { assertSelfServeAllowed, isAccessManaged } from "../utils/assert-self-serve";
 import logger from "../utils/logger";
+import { sanitizeForLog } from "../utils/log-safe";
 
 class UserSubscriptionService {
   // Status hierarchy, higher index = more progressed state.
@@ -414,7 +415,7 @@ class UserSubscriptionService {
     eventId: string,
     payload: Record<string, unknown>
   ) {
-    logger.info(`[sub-webhook] handleSubscriptionWebhook called: tenant=${tenantId} event=${eventType} eventId=${eventId}`);
+    logger.info(`[sub-webhook] handleSubscriptionWebhook called: tenant=${sanitizeForLog(tenantId)} event=${sanitizeForLog(eventType)} eventId=${sanitizeForLog(eventId)}`);
 
     const subscriptionEntity = (payload as any)?.payload?.subscription?.entity;
     if (!subscriptionEntity?.id) {
@@ -451,7 +452,7 @@ class UserSubscriptionService {
     });
 
     if (!inserted) {
-      logger.info(`[sub-webhook] Duplicate event ${eventId} for subscription ${sub.id}, skipping`);
+      logger.info(`[sub-webhook] Duplicate event ${sanitizeForLog(eventId)} for subscription ${sanitizeForLog(sub.id)}, skipping`);
       return;
     }
 

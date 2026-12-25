@@ -10,6 +10,7 @@ import { queueWebhookFulfillment } from "../queues/webhook-fulfillment.queue";
 import { chargeMatchesOrder } from "./payment/order-match";
 import userSubscriptionService from "./user-subscription.service";
 import logger from "../utils/logger";
+import { sanitizeForLog } from "../utils/log-safe";
 
 const RAZORPAY_SIGNATURE_HEADER = "x-razorpay-signature";
 const RAZORPAY_EVENT_ID_HEADER = "x-razorpay-event-id";
@@ -69,7 +70,7 @@ export async function handleRazorpayWebhook(
   const eventType = payload.event ?? "";
   const eventId = razorpayDedupeId(eventIdHeader, payload.id, rawBody);
 
-  logger.info(`[webhook] Received event=${eventType} id=${eventId}`);
+  logger.info(`[webhook] Received event=${sanitizeForLog(eventType)} id=${sanitizeForLog(eventId)}`);
 
   // ─── Subscription events ────────────────────────────────────────────────
   if (eventType.startsWith("subscription.")) {
@@ -147,7 +148,7 @@ export async function handleRazorpayWebhook(
   );
 
   if (!insertedId) {
-    logger.info(`[webhook] Duplicate event=${eventId} for order=${order.id}`);
+    logger.info(`[webhook] Duplicate event=${sanitizeForLog(eventId)} for order=${sanitizeForLog(order.id)}`);
     return { ok: true, duplicate: true };
   }
 
@@ -249,7 +250,7 @@ async function handleSubscriptionEvent(
     return { ok: false, error: "Invalid signature" };
   }
 
-  logger.info(`[webhook:sub] Signature verified. Dispatching event=${eventType} eventId=${eventId} to subscription service`);
+  logger.info(`[webhook:sub] Signature verified. Dispatching event=${sanitizeForLog(eventType)} eventId=${sanitizeForLog(eventId)} to subscription service`);
 
   // Delegate to subscription service for stateful handling
   try {
