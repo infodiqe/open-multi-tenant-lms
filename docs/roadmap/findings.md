@@ -17,26 +17,26 @@ needs that do not exist yet) are **G-xx**, listed in
 
 | ID | Severity | Area | Finding | Phase | Status |
 | --- | --- | --- | --- | --- | --- |
-| F-01 | Critical | Web | Next.js 14.1.0 has a middleware-bypass vulnerability | 0 | Fixed in `fix/p0-06-nextjs-15` (Next 15.5.31), not merged |
+| F-01 | Critical | Web | Next.js 14.1.0 has a middleware-bypass vulnerability | 0 | Fixed in `fix/p0-06-nextjs-15` (Next 15.5.31), merged in PR #23 |
 | F-02 | High | Auth | Session tokens in `localStorage` in all three apps | 0 | Open |
-| F-03 | High | Auth | One-time codes from `Math.random()`, stored in plain text | 0 | Fixed in `fix/a-01-otp-codes`, not merged |
-| F-04 | High | Tenancy | learner-api trusts the client's `X-Tenant-Host`; unbounded tenant cache | 0 | Fixed in `fix/a-02-tenant-resolution`, not merged |
-| F-05 | High | Video | EVS videos are not tenant-scoped: any tenant can list and attach any video | 0 | Partly fixed in `fix/c-03-video-ownership-checks` (C-02, C-03), not merged; uploads (C-04) open |
+| F-03 | High | Auth | One-time codes from `Math.random()`, stored in plain text | 0 | Fixed in `fix/a-01-otp-codes`, merged in PR #23 |
+| F-04 | High | Tenancy | learner-api trusts the client's `X-Tenant-Host`; unbounded tenant cache | 0 | Fixed in `fix/a-02-tenant-resolution`, merged in PR #23 |
+| F-05 | High | Video | EVS videos are not tenant-scoped: any tenant can list and attach any video | 0 | Partly fixed in `fix/c-03-video-ownership-checks` (C-02, C-03), merged in PR #23; uploads (C-04) open |
 | F-06 | High | Payments | Refunds are not handled; learners keep access | 0 | Open |
-| F-07 | High | Payments | Razorpay webhooks fall back to `key_secret` | 0 | Fixed in `fix/p0-05-mandatory-webhook-secret`, not merged |
-| F-08 | High | Reliability | No transactional outbox; side effects lost on crash | 0 | Open |
-| F-09 | High | Tenancy | Several admin routes skip `requireActiveTenant` | 0 | Fixed in `fix/a-05-require-active-tenant`, not merged |
+| F-07 | High | Payments | Razorpay webhooks fall back to `key_secret` | 0 | Fixed in `fix/p0-05-mandatory-webhook-secret`, merged in PR #23 |
+| F-08 | High | Reliability | No transactional outbox; side effects lost on crash | 0 | Partly fixed in `fix/b-01-outbox-dispatcher` (order fulfilment on the outbox, ADR 0009), not merged; B-02 remaining |
+| F-09 | High | Tenancy | Several admin routes skip `requireActiveTenant` | 0 | Fixed in `fix/a-05-require-active-tenant`, merged in PR #23 |
 | F-10 | High | Auth | Sign-out does not revoke tokens; no second factor | 0 | Open |
-| F-11 | High | Web | Storefront server rendering trusts client host headers | 0 | Fixed in `fix/a-02-tenant-resolution`, not merged |
+| F-11 | High | Web | Storefront server rendering trusts client host headers | 0 | Fixed in `fix/a-02-tenant-resolution`, merged in PR #23 |
 | F-12 | High | Payments | GST invoicing is not per tenant; IGST constant; no credit notes | 1 | Open |
 | F-13 | High | Keys | One `CREDENTIALS_ENCRYPTION_KEY` for all tenants, no rotation | 1 | Open |
-| F-14 | High | Payments | Tenants can write `platform_commission_*` | 0 | Fixed in `fix/p0-03-tenant-commission-fields`, not merged |
+| F-14 | High | Payments | Tenants can write `platform_commission_*` | 0 | Fixed in `fix/p0-03-tenant-commission-fields`, merged in PR #23 |
 | F-15 | High | Operations | No error tracking or tracing | 0 | Open |
-| F-16 | Medium | Keys | `INTERNAL_API_KEY` compared with `!==` | 0 | Fixed in `fix/p0-02-internal-key-constant-time`, not merged |
-| F-17 | Medium | Web | Tenant HTML rendered without sanitising | 0 | Fixed in `fix/a-07-sanitise-tenant-html`, not merged |
-| F-18 | Medium | Auth | Sign-in rate limiters count in process memory | 0 | Fixed in `fix/a-06-redis-signin-limits`, not merged |
+| F-16 | Medium | Keys | `INTERNAL_API_KEY` compared with `!==` | 0 | Fixed in `fix/p0-02-internal-key-constant-time`, merged in PR #23 |
+| F-17 | Medium | Web | Tenant HTML rendered without sanitising | 0 | Fixed in `fix/a-07-sanitise-tenant-html`, merged in PR #23 |
+| F-18 | Medium | Auth | Sign-in rate limiters count in process memory | 0 | Fixed in `fix/a-06-redis-signin-limits`, merged in PR #23 |
 | F-19 | Medium | Operations | `/health` does not check the database or Redis | 0 | Open |
-| F-20 | Medium | CI | Security, image and end-to-end workflows are parked | 0 | Partly fixed: `ci/p0-04-security-and-image-workflows` (security and image workflows; end-to-end still parked) |
+| F-20 | Medium | CI | Security, image and end-to-end workflows are parked | 0 | Partly fixed: `ci/p0-04-security-and-image-workflows` (security and image workflows merged in PR #23; end-to-end still parked) |
 | F-21 | Medium | Payments | Stripe orders stuck in `PAYMENT_PENDING` are never reconciled | 1 | Open |
 | F-22 | Medium | Tenancy | No row-level security; isolation is application code only | 1–2 | Open |
 | F-23 | Medium | Testing | Thin coverage: 35 test files, one frontend test | 0–1 | Open |
@@ -47,11 +47,11 @@ needs that do not exist yet) are **G-xx**, listed in
 | F-28 | Low | Auth | Bootstrap operator password is never forced to change | 1 | Open |
 | F-29 | Low | UI | `hover:bg-accent` unreadable under vivid tenant colours | 1 | Open |
 | F-30 | Low | Code health | Files over 3,000 lines; helpers duplicated across APIs | Ongoing | Open |
-| F-31 | Critical | Web | Next.js 14 is past end of life: 14.2.35 still has critical advisories, including unauthenticated RCE in image optimisation | 0 | Fixed in `fix/p0-06-nextjs-15`, not merged |
-| F-33 | High | Web | `middleware.ts` in web and admin is never compiled, so neither middleware runs | 0 | Fixed in `fix/p0-06-nextjs-15`, not merged |
-| F-32 | High | Dependencies | Critical and high advisories in production dependencies (jsPDF, xmldom, xlsx, sharp and others) | 0–1 | Fixed in `fix/p0-07-dependency-advisories` and `fix/p0-10-zod-4`, not merged (one documented audit exception: imgly's bundled zod) |
-| F-34 | Medium | Auth | Admin sign-in follows any `callbackUrl`, including other sites (open redirect) | 0 | Open |
-| F-35 | Medium | Analytics | Watch-time rollup fails every run for a tenant: a duration stored as text ("00:06") is cast to a number | 0 | Fixed in `fix/p0-11-watch-time-rollup`, not merged |
+| F-31 | Critical | Web | Next.js 14 is past end of life: 14.2.35 still has critical advisories, including unauthenticated RCE in image optimisation | 0 | Fixed in `fix/p0-06-nextjs-15`, merged in PR #23 |
+| F-33 | High | Web | `middleware.ts` in web and admin is never compiled, so neither middleware runs | 0 | Fixed in `fix/p0-06-nextjs-15`, merged in PR #23 |
+| F-32 | High | Dependencies | Critical and high advisories in production dependencies (jsPDF, xmldom, xlsx, sharp and others) | 0–1 | Fixed in `fix/p0-07-dependency-advisories` and `fix/p0-10-zod-4`, merged in PR #23 (one documented audit exception: imgly's bundled zod) |
+| F-34 | Medium | Auth | Admin sign-in follows any `callbackUrl`, including other sites (open redirect) | 0 | Fixed in `fix/p0-09-admin-auth-redirects`, merged in PR #23 |
+| F-35 | Medium | Analytics | Watch-time rollup fails every run for a tenant: a duration stored as text ("00:06") is cast to a number | 0 | Fixed in `fix/p0-11-watch-time-rollup`, merged in PR #23 |
 
 ## Critical
 
@@ -185,7 +185,7 @@ Found 23 December 2026 while running the stack locally.
   [architecture-improvements.md §3](architecture-improvements.md#3-video-ownership). Estimate
   2.5–3.5 weeks.
 - **Verify:** Cross-tenant test: tenant B cannot list, preview or attach tenant A's video.
-- **Status:** ADR 0008 (C-01), `tenant_videos` with backfill (C-02) and the list/resolve/preview/attach/playback checks (C-03) are done on `fix/c-03-video-ownership-checks`, not merged. Uploads through admin-api (C-04) are not: this repo has no EVS upload contract, and until then videos reach `tenant_videos` only by backfill, a seed or an operator. The picker therefore lists nothing for a tenant with no owned videos. An operator assignment endpoint in the console is also not built yet.
+- **Status:** ADR 0008 (C-01), `tenant_videos` with backfill (C-02) and the list/resolve/preview/attach/playback checks (C-03) are done on `fix/c-03-video-ownership-checks`, merged in PR #23. Uploads through admin-api (C-04) are not: this repo has no EVS upload contract, and until then videos reach `tenant_videos` only by backfill, a seed or an operator. The picker therefore lists nothing for a tenant with no owned videos. An operator assignment endpoint in the console is also not built yet.
 
 ### F-06 Refunds are not handled
 
@@ -221,6 +221,13 @@ Found 23 December 2026 while running the stack locally.
   [architecture-improvements.md §4](architecture-improvements.md#4-transactional-outbox-and-events).
 - **Verify:** Kill the API between commit and enqueue in a test; the job still runs once.
 
+- **Status:** B-01 (`fix/b-01-outbox-dispatcher`, ADR 0009) puts order fulfilment on the
+  outbox: the Razorpay and Stripe webhook handlers and the verify-payment fallback write
+  the `order.paid` row in the same transaction as the PAID update, and a polling
+  dispatcher publishes it (outbox id as the BullMQ job id). Receipt emails, usage
+  counters and the cart/checkout direct enqueues move in B-02; refunds use the outbox
+  in B-03.
+
 ### F-09 Admin routes skip `requireActiveTenant`
 
 - **Where:** [apps/admin-api/src/routes/v1.route.ts:218-228](../../apps/admin-api/src/routes/v1.route.ts#L218-L228):
@@ -233,7 +240,7 @@ Found 23 December 2026 while running the stack locally.
   read-only router.
 - **Verify:** A test enumerates mounted routers and fails if a tenant-scoped one lacks the
   middleware. A suspended tenant gets 403 on writes.
-- **Status:** Fixed in `fix/a-05-require-active-tenant` (not merged). `/pages`, `/tenants`, `/upload` and the three certificate routers are now behind `requireActiveTenant`. The public lookups were not moved to a separate router: the middleware only marks the request and the check runs inside `authenticateTenantUser`, so routes that never authenticate are unaffected. `tests/routes/tenant-status-mounts.test.ts` fails if a mount is neither guarded nor on its exempt list (with reasons). Suspended tenants keep reads and the billing routes.
+- **Status:** Fixed in `fix/a-05-require-active-tenant` (merged in PR #23). `/pages`, `/tenants`, `/upload` and the three certificate routers are now behind `requireActiveTenant`. The public lookups were not moved to a separate router: the middleware only marks the request and the check runs inside `authenticateTenantUser`, so routes that never authenticate are unaffected. `tests/routes/tenant-status-mounts.test.ts` fails if a mount is neither guarded nor on its exempt list (with reasons). Suspended tenants keep reads and the billing routes.
 
 ### F-10 Sign-out does not revoke tokens; no second factor
 
@@ -332,7 +339,7 @@ Found 23 December 2026 while running the stack locally.
 - **Where:** console-api and admin-api limiters are in memory; learner-api falls back to
   memory when Redis is down ([apps/learner-api/src/routes/auth.route.ts:80](../../apps/learner-api/src/routes/auth.route.ts#L80)).
 - **Fix:** Redis-backed limiters everywhere. Fail closed for sign-in when Redis is down.
-- **Status:** Fixed in `fix/a-06-redis-signin-limits` (not merged). Shared Lua INCR+PEXPIRE limiter in all three APIs; 429 with `Retry-After`; 503 when Redis is down (1s timeout, 5s circuit). Behaviour change: a Redis outage now blocks sign-in by design.
+- **Status:** Fixed in `fix/a-06-redis-signin-limits` (merged in PR #23). Shared Lua INCR+PEXPIRE limiter in all three APIs; 429 with `Retry-After`; 503 when Redis is down (1s timeout, 5s circuit). Behaviour change: a Redis outage now blocks sign-in by design.
 
 ### F-19 `/health` does not check dependencies
 

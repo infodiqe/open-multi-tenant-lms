@@ -1103,6 +1103,18 @@ export type member_quiz_progress = {
   created_at: Generated<Timestamp>;
   updated_at: Timestamp;
 };
+export type outbox_events = {
+  id: string;
+  tenant_id: string;
+  topic: string;
+  payload: unknown;
+  idempotency_key: string;
+  created_at: Generated<Timestamp>;
+  updated_at: Generated<Timestamp>;
+  published_at: Timestamp | null;
+  attempts: Generated<number>;
+  last_error: string | null;
+};
 export type payment_orders = {
   id: string;
   tenant_id: string;
@@ -2629,6 +2641,7 @@ export type DB = {
   member_notifications: member_notifications;
   member_payment_details: member_payment_details;
   member_quiz_progress: member_quiz_progress;
+  outbox_events: outbox_events;
   payment_orders: payment_orders;
   payment_receipt_counters: payment_receipt_counters;
   payment_receipt_items: payment_receipt_items;

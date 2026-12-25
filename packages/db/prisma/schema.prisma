@@ -2755,6 +2755,23 @@ enum tenant_video_status {
   FAILED
 }
 
+/// Transactional outbox (ADR 0009, F-08): a business writer inserts a row in the same
+/// transaction as the state change; the dispatcher publishes it to BullMQ afterwards.
+model outbox_events {
+  id              String    @id
+  tenant_id       String
+  topic           String
+  payload         Json
+  idempotency_key String    @unique
+  created_at      DateTime  @default(now())
+  updated_at      DateTime  @default(now())
+  published_at    DateTime?
+  attempts        Int       @default(0)
+  last_error      String?
+
+  @@index([tenant_id, created_at])
+}
+
 enum tenant_video_source {
   UPLOAD
   BACKFILL

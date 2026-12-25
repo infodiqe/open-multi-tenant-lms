@@ -17,34 +17,34 @@ tests; updates [findings.md](findings.md) and, if the gap is listed there,
 | Ticket | Findings | Work | Done when |
 | --- | --- | --- | --- |
 | P0-01 | F-01 | **Done in `fix/p0-01-nextjs-upgrade`, superseded by P0-06.** Upgrade `next` in web, admin and console to the same 14.2.x release (14.2.35 or later). Dedupe the lockfile. Strip `x-middleware-subrequest` at the edge until deployed | `pnpm why next` shows one version; builds and storefront smoke test pass |
-| P0-02 | F-16 | **Done in `fix/p0-02-internal-key-constant-time`, not merged.** Constant-time comparison for `INTERNAL_API_KEY` in [internal.route.ts](../../apps/learner-api/src/routes/internal.route.ts) | Unit test covers match, mismatch and length mismatch |
-| P0-03 | F-14 | **Done in `fix/p0-03-tenant-commission-fields`, not merged.** Strip `platform_commission_*` from tenant gateway connection input | Test: tenant update leaves commission unchanged |
-| P0-04 | F-20 | **Done in `ci/p0-04-security-and-image-workflows`, not merged.** Enable `security.yml` and `docker.yml` from [workflows-full](../../.github/workflows-full); make them required | Both run green on `main` |
-| P0-05 | F-07 | **Done in `fix/p0-05-mandatory-webhook-secret`, not merged.** Require `webhook_secret` on gateway connection save; remove the `key_secret` fallback in [webhook.service.ts](../../apps/learner-api/src/services/webhook.service.ts); dedupe on the gateway event id | Tests: save without secret fails; replayed event ignored |
-| P0-06 | F-31 | **Done in `fix/p0-06-nextjs-15` (15.5.31), not merged.** Upgrade web, admin and console to Next.js 15.5.28 or later (React 19 for App Router). Until then, disable the image optimiser or block `/_next/image` at the edge | `pnpm audit --prod` lists no `next` advisories; builds and smoke test pass |
-| P0-07 | F-32 | **Done in `fix/p0-07-dependency-advisories`, not merged; zod moved to P0-10.** Upgrade or replace vulnerable production dependencies, request-path ones first; then make the audit job blocking | `pnpm audit --prod --audit-level=high` passes in CI |
-| P0-08 | F-33 | **Done in `fix/p0-06-nextjs-15`, not merged.** Move web and admin `middleware.ts` into `src/` so they are compiled; test every redirect and tenant-host path | Build lists `ƒ Middleware`; admin `/dashboard` without a cookie redirects to `/login` |
-| P0-09 | F-34 | **Done in `fix/p0-09-admin-auth-redirects`, not merged.** Only follow same-site paths from `callbackUrl` after admin sign-in; one shared helper for both call sites | Unit test: `https://example.org` and `//example.org` both land on `/dashboard` |
-| P0-10 | F-32 | **Done in `fix/p0-10-zod-4`, not merged.** Move the browser apps and `packages/shared` from zod 3 to zod 4 (GHSA-mrhx-c7xc-m3w5), with `@hookform/resolvers` 5; check `@imgly/background-removal`. Then make the CI audit job block at `--audit-level=high` | `pnpm audit --prod --audit-level=high` passes; form validation unchanged in admin and web |
-| P0-11 | F-35 | **Done in `fix/p0-11-watch-time-rollup`, not merged.** Trace where watch time is saved as `mm:ss` text, store seconds, and make the rollup skip and log a bad row instead of failing the whole tenant | Rollup runs clean on the demo data; a test with a bad row still rolls up the rest |
+| P0-02 | F-16 | **Done in `fix/p0-02-internal-key-constant-time`, merged in PR #23.** Constant-time comparison for `INTERNAL_API_KEY` in [internal.route.ts](../../apps/learner-api/src/routes/internal.route.ts) | Unit test covers match, mismatch and length mismatch |
+| P0-03 | F-14 | **Done in `fix/p0-03-tenant-commission-fields`, merged in PR #23.** Strip `platform_commission_*` from tenant gateway connection input | Test: tenant update leaves commission unchanged |
+| P0-04 | F-20 | **Done in `ci/p0-04-security-and-image-workflows`, merged in PR #23.** Enable `security.yml` and `docker.yml` from [workflows-full](../../.github/workflows-full); make them required | Both run green on `main` |
+| P0-05 | F-07 | **Done in `fix/p0-05-mandatory-webhook-secret`, merged in PR #23.** Require `webhook_secret` on gateway connection save; remove the `key_secret` fallback in [webhook.service.ts](../../apps/learner-api/src/services/webhook.service.ts); dedupe on the gateway event id | Tests: save without secret fails; replayed event ignored |
+| P0-06 | F-31 | **Done in `fix/p0-06-nextjs-15` (15.5.31), merged in PR #23.** Upgrade web, admin and console to Next.js 15.5.28 or later (React 19 for App Router). Until then, disable the image optimiser or block `/_next/image` at the edge | `pnpm audit --prod` lists no `next` advisories; builds and smoke test pass |
+| P0-07 | F-32 | **Done in `fix/p0-07-dependency-advisories`, merged in PR #23; zod moved to P0-10.** Upgrade or replace vulnerable production dependencies, request-path ones first; then make the audit job blocking | `pnpm audit --prod --audit-level=high` passes in CI |
+| P0-08 | F-33 | **Done in `fix/p0-06-nextjs-15`, merged in PR #23.** Move web and admin `middleware.ts` into `src/` so they are compiled; test every redirect and tenant-host path | Build lists `ƒ Middleware`; admin `/dashboard` without a cookie redirects to `/login` |
+| P0-09 | F-34 | **Done in `fix/p0-09-admin-auth-redirects`, merged in PR #23.** Only follow same-site paths from `callbackUrl` after admin sign-in; one shared helper for both call sites | Unit test: `https://example.org` and `//example.org` both land on `/dashboard` |
+| P0-10 | F-32 | **Done in `fix/p0-10-zod-4`, merged in PR #23.** Move the browser apps and `packages/shared` from zod 3 to zod 4 (GHSA-mrhx-c7xc-m3w5), with `@hookform/resolvers` 5; check `@imgly/background-removal`. Then make the CI audit job block at `--audit-level=high` | `pnpm audit --prod --audit-level=high` passes; form validation unchanged in admin and web |
+| P0-11 | F-35 | **Done in `fix/p0-11-watch-time-rollup`, merged in PR #23.** Trace where watch time is saved as `mm:ss` text, store seconds, and make the rollup skip and log a bad row instead of failing the whole tenant | Rollup runs clean on the demo data; a test with a bad row still rolls up the rest |
 
 ## Track A: auth and tenancy (2 engineers)
 
 | Ticket | Findings | Work | Done when |
 | --- | --- | --- | --- |
-| A-01 | F-03 (done in `fix/a-01-otp-codes`, not merged) | `crypto.randomInt` codes, stored as HMAC with a pepper, attempt caps, delete on use. Migration to hash or expire existing rows | No plaintext codes in `tenant_otp_codes`; lockout test passes |
-| A-02 | F-04, F-11 (done in `fix/a-02-tenant-resolution`, not merged; X-Tenant-Host not signed, see F-04) | Tenant resolution per [architecture-improvements.md §2](architecture-improvements.md#2-tenant-resolution): trusted `Host`, signed `X-Tenant-Host` from the storefront server, bounded LRU cache. Drop `x-forwarded-host` fallback in the storefront | Forged header test passes; random-host load test keeps memory flat |
+| A-01 | F-03 (done in `fix/a-01-otp-codes`, merged in PR #23) | `crypto.randomInt` codes, stored as HMAC with a pepper, attempt caps, delete on use. Migration to hash or expire existing rows | No plaintext codes in `tenant_otp_codes`; lockout test passes |
+| A-02 | F-04, F-11 (done in `fix/a-02-tenant-resolution`, merged in PR #23; X-Tenant-Host not signed, see F-04) | Tenant resolution per [architecture-improvements.md §2](architecture-improvements.md#2-tenant-resolution): trusted `Host`, signed `X-Tenant-Host` from the storefront server, bounded LRU cache. Drop `x-forwarded-host` fallback in the storefront | Forged header test passes; random-host load test keeps memory flat |
 | A-03 | F-02, F-10 | Write the sessions ADR. Build cookie sessions with refresh rotation and server-side revocation behind a flag, web first, then admin and console | Sign-out revokes; refresh reuse revokes the family; works on subdomain and custom domain |
 | A-04 | F-10 | TOTP for operators (required) and tenant staff (optional per tenant) | Operator sign-in requires a second factor |
-| A-05 | F-09 (done in `fix/a-05-require-active-tenant`, not merged; public lookups not split out, see F-09) | `requireActiveTenant` on every tenant-scoped admin router; split public tenant lookups onto a read-only router | Router enumeration test; suspended tenant gets 403 on writes |
-| A-06 | F-18 (done in `fix/a-06-redis-signin-limits`, not merged) | Redis-backed sign-in limiters in all three APIs; fail closed when Redis is down | Limit holds across two processes in a test |
-| A-07 | F-17 (done in `fix/a-07-sanitise-tenant-html`, not merged; CSP with nonces split out) | Shared sanitiser for tenant HTML (sidebar widget, book descriptions, test question HTML); lint rule against raw `dangerouslySetInnerHTML` | XSS payload test renders inert |
+| A-05 | F-09 (done in `fix/a-05-require-active-tenant`, merged in PR #23; public lookups not split out, see F-09) | `requireActiveTenant` on every tenant-scoped admin router; split public tenant lookups onto a read-only router | Router enumeration test; suspended tenant gets 403 on writes |
+| A-06 | F-18 (done in `fix/a-06-redis-signin-limits`, merged in PR #23) | Redis-backed sign-in limiters in all three APIs; fail closed when Redis is down | Limit holds across two processes in a test |
+| A-07 | F-17 (done in `fix/a-07-sanitise-tenant-html`, merged in PR #23; CSP with nonces split out) | Shared sanitiser for tenant HTML (sidebar widget, book descriptions, test question HTML); lint rule against raw `dangerouslySetInnerHTML` | XSS payload test renders inert |
 
 ## Track B: payments and reliability (1–2 engineers)
 
 | Ticket | Findings | Work | Done when |
 | --- | --- | --- | --- |
-| B-01 | F-08 | Write the outbox ADR. Add the `outbox` table and dispatcher per [architecture-improvements.md §4](architecture-improvements.md#4-transactional-outbox-and-events) | Crash-between-commit-and-enqueue test runs the job once |
+| B-01 | F-08 (done in `fix/b-01-outbox-dispatcher`, not merged) | Write the outbox ADR. Add the `outbox` table and dispatcher per [architecture-improvements.md §4](architecture-improvements.md#4-transactional-outbox-and-events) | Crash-between-commit-and-enqueue test runs the job once |
 | B-02 | F-08 | Move fulfillment, receipt emails and usage counters onto the outbox | No direct BullMQ enqueue from request handlers for these flows |
 | B-03 | F-06 | Razorpay and Stripe refund webhooks: `refunds` row, `order.refunded` event, entitlement revocation worker | Integration test: refund removes access within one dispatcher cycle |
 | B-04 | F-21 | Stripe `PAYMENT_PENDING` reconciliation job; retry failed platform-billing events | Stale pending order is settled or expired in a test |
@@ -54,9 +54,9 @@ tests; updates [findings.md](findings.md) and, if the gap is listed there,
 
 | Ticket | Findings | Work | Done when |
 | --- | --- | --- | --- |
-| C-01 | F-05 (done in `docs/c-01-video-ownership-adr`, not merged: ADR 0008) | Write the video-ownership ADR amending ADR 0005 | ADR merged |
-| C-02 | F-05 (done in `fix/c-02-tenant-videos`, not merged) | `tenant_videos` table and migration; backfill from current lesson attachments | Every attached EVS video has an owner |
-| C-03 | F-05 (done in `fix/c-03-video-ownership-checks`, not merged) | Picker lists from `tenant_videos`; attach and preview check ownership in [video-source.service.ts](../../apps/admin-api/src/services/video-source.service.ts) | Cross-tenant test: tenant B cannot list, preview or attach tenant A's video |
+| C-01 | F-05 (done in `docs/c-01-video-ownership-adr`, merged in PR #23: ADR 0008) | Write the video-ownership ADR amending ADR 0005 | ADR merged |
+| C-02 | F-05 (done in `fix/c-02-tenant-videos`, merged in PR #23) | `tenant_videos` table and migration; backfill from current lesson attachments | Every attached EVS video has an owner |
+| C-03 | F-05 (done in `fix/c-03-video-ownership-checks`, merged in PR #23) | Picker lists from `tenant_videos`; attach and preview check ownership in [video-source.service.ts](../../apps/admin-api/src/services/video-source.service.ts) | Cross-tenant test: tenant B cannot list, preview or attach tenant A's video |
 | C-04 | F-05 (**Blocked**: needs the EVS upload API contract; see progress.md. Interim: an operator assignment endpoint in console-api) | Uploads through admin-api to EVS, recording ownership and status | A new upload appears only in its tenant's picker |
 
 ## Track D: operations and tests (1 engineer)

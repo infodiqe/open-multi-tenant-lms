@@ -1,6 +1,7 @@
 import { ulid } from "ulid";
 import { db } from "../db/connection";
 import { payment_webhook_status } from "../db/enums";
+import type { DbExecutor } from "./outbox.repository";
 
 export async function insertEventIfNew(
   tenantId: string,
@@ -8,10 +9,13 @@ export async function insertEventIfNew(
   providerName: string,
   eventType: string,
   eventId: string,
-  payload: unknown
+  payload: unknown,
+  // Pass a transaction handle to record the event atomically with its follow-up
+  // outbox row (ADR 0009): a crash must roll back both or commit both.
+  executor: DbExecutor = db
 ): Promise<string | null> {
   const id = ulid();
-  const row = await db
+  const row = await executor
     .insertInto("payment_webhook_events")
     .values({
       id,
@@ -31,8 +35,12 @@ export async function insertEventIfNew(
   return row?.id ?? null;
 }
 
-export async function markProcessed(eventId: string, tenantId: string): Promise<void> {
-  await db
+export async function markProcessed(
+  eventId: string,
+  tenantId: string,
+  executor: DbExecutor = db
+): Promise<void> {
+  await executor
     .updateTable("payment_webhook_events")
     .set({
       status: payment_webhook_status.PROCESSED,
